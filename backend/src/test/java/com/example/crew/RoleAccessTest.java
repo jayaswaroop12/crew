@@ -9,10 +9,13 @@ import com.example.crew.entity.Community;
 import com.example.crew.entity.CommunityMember;
 import com.example.crew.entity.CommunityRole;
 import com.example.crew.entity.Expense;
+import com.example.crew.entity.Notification;
+import com.example.crew.entity.NotificationType;
 import com.example.crew.entity.Settlement;
 import com.example.crew.entity.SplitType;
 import com.example.crew.entity.User;
 import com.example.crew.repository.ExpenseRepository;
+import com.example.crew.repository.NotificationRepository;
 import com.example.crew.repository.SettlementRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -38,6 +41,7 @@ class RoleAccessTest extends CommunityTestBase {
 
     private Expense expense; // the owner paid 100 and shares it with target
     private Settlement payment; // target gave the owner 20 back
+    private Notification note; // belongs to the member
 
     @BeforeEach
     @Override
@@ -50,12 +54,13 @@ class RoleAccessTest extends CommunityTestBase {
                 Map.of(owner.getId(), owner, target.getId(), target));
         expenses.save(expense);
         payment = settlements.save(new Settlement(community, target, owner, new BigDecimal("20")));
+        note = notifications.save(new Notification(member, community, NotificationType.EVENT, event.getId(), "Hi"));
     }
 
     @Override
     protected String fill(String text) {
         return text == null ? null : super.fill(text).replace("{expense}", expense.getId().toString())
-                .replace("{payment}", payment.getId().toString());
+                .replace("{payment}", payment.getId().toString()).replace("{note}", note.getId().toString());
     }
 
     /** Method | address | JSON body | status for owner | admin | member | outsider | no login. */
@@ -65,10 +70,18 @@ class RoleAccessTest extends CommunityTestBase {
             POST   | /api/auth/login                            | LOGIN    | 200 | 200 | 200 | 200 | 200
             POST   | /api/auth/refresh                          |          | 401 | 401 | 401 | 401 | 401
             POST   | /api/auth/logout                           |          | 204 | 204 | 204 | 204 | 204
+            POST   | /api/auth/verify-email                     | CODE     | 400 | 400 | 400 | 400 | 400
+            POST   | /api/auth/resend-code                      | EMAIL    | 204 | 204 | 204 | 204 | 204
+            POST   | /api/auth/forgot-password                  | EMAIL    | 204 | 204 | 204 | 204 | 204
+            POST   | /api/auth/reset-password                   | RESET    | 400 | 400 | 400 | 400 | 400
             GET    | /api/me                                    |          | 200 | 200 | 200 | 200 | 401
             GET    | /api/me/events                             |          | 200 | 200 | 200 | 200 | 401
             GET    | /api/me/polls                              |          | 200 | 200 | 200 | 200 | 401
             GET    | /api/me/balances                           |          | 200 | 200 | 200 | 200 | 401
+            GET    | /api/me/notifications                      |          | 200 | 200 | 200 | 200 | 401
+            GET    | /api/me/notifications/unread-count         |          | 200 | 200 | 200 | 200 | 401
+            PUT    | /api/me/notifications/{note}/read          |          | 404 | 404 | 204 | 404 | 401
+            PUT    | /api/me/notifications/read-all             |          | 204 | 204 | 204 | 204 | 401
             POST   | /api/communities                           | NAME     | 201 | 201 | 201 | 201 | 401
             GET    | /api/communities                           |          | 200 | 200 | 200 | 200 | 401
             GET    | /api/communities/{id}                      |          | 200 | 200 | 200 | 403 | 401
@@ -110,6 +123,7 @@ class RoleAccessTest extends CommunityTestBase {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private ExpenseRepository expenses;
     @Autowired private SettlementRepository settlements;
+    @Autowired private NotificationRepository notifications;
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -124,7 +138,9 @@ class RoleAccessTest extends CommunityTestBase {
         for (int i = 0; i < names.length; i++) {
             createSampleData(); // fresh data, because the last request may have deleted something
             if ("LOGIN".equals(body)) {
-                users.save(new User("Login", "login@example.com", passwordEncoder.encode("password1")));
+                User login = new User("Login", "login@example.com", passwordEncoder.encode("password1"));
+                login.verifyEmail();
+                users.save(login);
             }
             User caller = new User[] {owner, admin, member, outsider, null}[i];
             int status = send(method, fill(path), fill(json(body)), caller).andReturn().getResponse().getStatus();
@@ -140,6 +156,7 @@ class RoleAccessTest extends CommunityTestBase {
                         .replaceAll("\\{(target|admin|owner)}", "{memberId}")
                         .replace("{event}", "{eventId}").replace("{poll}", "{pollId}")
                         .replace("{expense}", "{expenseId}").replace("{payment}", "{settlementId}")
+                        .replace("{note}", "{notificationId}")
                         .replace("invite-1", "{code}"))
                 .collect(Collectors.toCollection(TreeSet::new));
 
@@ -151,7 +168,7 @@ class RoleAccessTest extends CommunityTestBase {
             }
         });
 
-        assertThat(inApp).hasSizeGreaterThanOrEqualTo(43);
+        assertThat(inApp).hasSizeGreaterThanOrEqualTo(51);
         assertThat(inTable).as("Add every new endpoint to TABLE").isEqualTo(inApp);
     }
 
@@ -206,6 +223,10 @@ class RoleAccessTest extends CommunityTestBase {
             case "REGISTER" -> "{\"name\":\"New\",\"email\":\"new@example.com\",\"password\":\"password1\","
                     + "\"confirmPassword\":\"password1\"}";
             case "LOGIN" -> "{\"email\":\"login@example.com\",\"password\":\"password1\"}";
+            case "EMAIL" -> "{\"email\":\"nobody@example.com\"}";
+            case "CODE" -> "{\"email\":\"nobody@example.com\",\"code\":\"123456\"}";
+            case "RESET" -> "{\"email\":\"nobody@example.com\",\"code\":\"123456\",\"password\":\"password1\","
+                    + "\"confirmPassword\":\"password1\"}";
             case "NAME" -> "{\"name\":\"Book club\"}";
             case "ROLE" -> "{\"role\":\"ADMIN\"}";
             case "RSVP" -> "{\"status\":\"GOING\"}";

@@ -11,7 +11,6 @@ import { ApiError } from '@/lib/api'
 
 // lazy: the browser downloads a page only when someone opens it, so the first page appears sooner.
 const AuthPage = lazy(() => import('@/pages/auth-page').then((file) => ({ default: file.AuthPage })))
-const ComingSoonPage = lazy(() => import('@/pages/coming-soon-page').then((file) => ({ default: file.ComingSoonPage })))
 const CommunitiesPage = lazy(() => import('@/pages/communities-page').then((file) => ({ default: file.CommunitiesPage })))
 const CommunityExpensesPage = lazy(() => import('@/pages/community-expenses-page').then((file) => ({ default: file.CommunityExpensesPage })))
 const CommunityLayout = lazy(() => import('@/pages/community-layout').then((file) => ({ default: file.CommunityLayout })))
@@ -23,11 +22,14 @@ const ExpenseFormPage = lazy(() => import('@/pages/expense-form-page').then((fil
 const ExpensePage = lazy(() => import('@/pages/expense-page').then((file) => ({ default: file.ExpensePage })))
 const ExpensesPage = lazy(() => import('@/pages/expenses-page').then((file) => ({ default: file.ExpensesPage })))
 const EventsPage = lazy(() => import('@/pages/events-page').then((file) => ({ default: file.EventsPage })))
+const ForgotPasswordPage = lazy(() => import('@/pages/forgot-password-page').then((file) => ({ default: file.ForgotPasswordPage })))
 const JoinPage = lazy(() => import('@/pages/join-page').then((file) => ({ default: file.JoinPage })))
 const MembersPage = lazy(() => import('@/pages/members-page').then((file) => ({ default: file.MembersPage })))
+const NotificationsPage = lazy(() => import('@/pages/notifications-page').then((file) => ({ default: file.NotificationsPage })))
 const PollFormPage = lazy(() => import('@/pages/poll-form-page').then((file) => ({ default: file.PollFormPage })))
 const PollPage = lazy(() => import('@/pages/poll-page').then((file) => ({ default: file.PollPage })))
 const PollsPage = lazy(() => import('@/pages/polls-page').then((file) => ({ default: file.PollsPage })))
+const VerifyEmailPage = lazy(() => import('@/pages/verify-email-page').then((file) => ({ default: file.VerifyEmailPage })))
 const NotFoundPage = lazy(() => import('@/pages/not-found-page').then((file) => ({ default: file.NotFoundPage })))
 
 /** Tries once more after a connection or server problem. Asking again does not help with a 403 or 404. */
@@ -54,6 +56,8 @@ function App() {
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route element={<GuestOnly />}>
                 <Route path="/auth" element={<AuthPage />} />
+                <Route path="/verify-email" element={<VerifyEmailPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               </Route>
               <Route element={<RequireAuth />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
@@ -76,7 +80,7 @@ function App() {
                 <Route path="/events" element={<EventsPage />} />
                 <Route path="/polls" element={<PollsPage />} />
                 <Route path="/expenses" element={<ExpensesPage />} />
-                <Route path="/notifications" element={<ComingSoonPage title="Notifications" />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
               </Route>
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

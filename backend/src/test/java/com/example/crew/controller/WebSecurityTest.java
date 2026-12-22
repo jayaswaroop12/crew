@@ -34,7 +34,9 @@ import org.springframework.test.web.servlet.ResultActions;
 @WebMvcTest(controllers = AuthController.class, properties = {
         "app.rate-limit.login-per-minute=3",
         "app.rate-limit.register-per-hour=2",
-        "app.rate-limit.refresh-per-minute=2"})
+        "app.rate-limit.refresh-per-minute=2",
+        "app.rate-limit.check-code-per-minute=2",
+        "app.rate-limit.send-code-per-hour=2"})
 @Import({SecurityConfig.class, JwtConfig.class, RestAuthenticationEntryPoint.class, ErrorResponseWriter.class,
         RefreshCookieFactory.class})
 class WebSecurityTest {
@@ -65,8 +67,9 @@ class WebSecurityTest {
     }
 
     @Test
-    void limitsRegisterAndRefreshSeparately() throws Exception {
-        for (String path : new String[] {"/api/auth/register", "/api/auth/refresh"}) {
+    void limitsEveryOtherLoginEndpointSeparately() throws Exception {
+        for (String path : new String[] {"/api/auth/register", "/api/auth/refresh", "/api/auth/verify-email",
+                "/api/auth/resend-code", "/api/auth/forgot-password", "/api/auth/reset-password"}) {
             for (int i = 0; i < 2; i++) {
                 login(path, "10.0.0.3");
             }

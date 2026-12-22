@@ -21,6 +21,10 @@ public interface RsvpRepository extends JpaRepository<Rsvp, Long> {
     /** All answers of one user in one community. */
     List<Rsvp> findByEventCommunityIdAndUserId(Long communityId, Long userId);
 
+    /** Everyone who answered Going or Maybe. */
+    @Query("SELECT r.user.id FROM Rsvp r WHERE r.event.id = :eventId AND r.status IN (GOING, MAYBE)")
+    List<Long> findInterestedUserIds(Long eventId);
+
     /** How many people gave one answer to one event. */
     interface AnswerCount {
         Long getEventId();

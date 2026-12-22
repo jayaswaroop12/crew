@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { ChartColumn } from 'lucide-react'
 import { useState } from 'react'
+import { FilterPills } from '@/components/filter-pills'
 import { EmptyState, ErrorCard, LoadingCards } from '@/components/page-states'
 import { PollSummary } from '@/components/poll-summary'
 import { Card } from '@/components/ui/card'
 import { crewApi, keys, type Poll } from '@/lib/crew-api'
 import { isOpen, LIVE, useNow } from '@/lib/polls'
-import { cn } from '@/lib/utils'
 
 /** The "Polls" menu link: polls of all my communities, with live results. */
 export function PollsPage() {
@@ -39,24 +39,15 @@ function PollList({ polls }: { polls: Poll[] }) {
   const shown = groups[filter]
   return (
     <>
-      <div role="group" aria-label="Filter polls" className="flex flex-wrap gap-2">
-        {(['Open', 'Closed'] as const).map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={filter === name}
-            onClick={() => setFilter(name)}
-            className={cn(
-              'h-9 cursor-pointer rounded-pill border px-3.5 text-sm font-semibold transition-colors',
-              filter === name
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-input bg-card hover:bg-accent',
-            )}
-          >
-            {name} {groups[name].length}
-          </button>
-        ))}
-      </div>
+      <FilterPills
+        label="Filter polls"
+        options={[
+          { value: 'Open', count: groups.Open.length },
+          { value: 'Closed', count: groups.Closed.length },
+        ]}
+        selected={filter}
+        onSelect={setFilter}
+      />
       {shown.length > 0 ? (
         <ul className="grid items-start gap-4 md:grid-cols-2">
           {shown.map((poll) => (

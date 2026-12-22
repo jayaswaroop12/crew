@@ -1,11 +1,15 @@
 # ER Diagram
 
-PostgreSQL tables after Day 26 (Flyway migrations V1 to V5). All ids are `BIGINT` numbers created by
+PostgreSQL tables after Day 27 (Flyway migrations V1 to V6). All ids are `BIGINT` numbers created by
 PostgreSQL. All times are stored with a time zone.
 
 ```mermaid
 erDiagram
     users ||--o{ refresh_tokens : "has"
+    users ||--o{ email_verification_tokens : "receives"
+    users ||--o{ password_reset_tokens : "receives"
+    users ||--o{ notifications : "is told"
+    communities ||--o{ notifications : "is about"
     users ||--o{ communities : "creates"
     users ||--o{ community_members : "joins as"
     communities ||--o{ community_members : "has"
@@ -41,6 +45,32 @@ erDiagram
         varchar token_hash UK
         timestamptz expires_at
         boolean revoked
+    }
+    email_verification_tokens {
+        bigint id PK
+        bigint user_id FK
+        varchar code_hash "never the code itself"
+        integer wrong_tries "5 at most"
+        timestamptz expires_at
+        timestamptz created_at
+    }
+    password_reset_tokens {
+        bigint id PK
+        bigint user_id FK
+        varchar code_hash "never the code itself"
+        integer wrong_tries "5 at most"
+        timestamptz expires_at
+        timestamptz created_at
+    }
+    notifications {
+        bigint id PK
+        bigint user_id FK "who receives it"
+        bigint community_id FK
+        varchar type "EVENT, POLL, EXPENSE, PAYMENT, ROLE or REMOVED"
+        bigint target_id "the event, poll or expense to open"
+        varchar message
+        boolean is_read
+        timestamptz created_at
     }
     communities {
         bigint id PK

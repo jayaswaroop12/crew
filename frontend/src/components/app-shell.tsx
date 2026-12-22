@@ -1,9 +1,10 @@
-import { Bell, Menu, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/auth-context'
 import { Logo } from '@/components/logo'
+import { NotificationBell } from '@/components/notification-bell'
 import { PageBoundary } from '@/components/page-boundary'
 import { LoadingCards } from '@/components/page-states'
 import { Avatar } from '@/components/ui/avatar'
@@ -86,11 +87,7 @@ export function AppShell({ user }: { user: User }) {
             <MenuLinks />
           </nav>
           <div className="ml-auto flex items-center gap-3">
-            <Button asChild variant="ghost" size="icon">
-              <Link to="/notifications" aria-label="Notifications">
-                <Bell className="size-5!" />
-              </Link>
-            </Button>
+            <NotificationBell />
             <Avatar name={user.name} />
             <span className="hidden max-w-40 truncate text-sm font-medium lg:block" title={user.name}>
               {user.name}

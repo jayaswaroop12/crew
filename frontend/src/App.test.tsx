@@ -52,17 +52,17 @@ describe('Register', () => {
     expect(await screen.findByText('Passwords do not match')).toBeVisible()
   })
 
-  it('goes to Login with a success message', async () => {
+  it('goes on to the code screen', async () => {
     fakeBackend({
       'POST /api/auth/refresh': () => guest,
       'POST /api/auth/register': () => ({ status: 201, body: asha }),
     })
     const user = await open('/auth')
     await fillRegister(user)
-    expect(await screen.findByText('Registration successful. Please log in to continue.')).toBeVisible()
-    expect(screen.getByRole('tab', { name: 'Log in' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByLabelText('Email')).toHaveValue('asha@example.com')
-    expect(screen.getByLabelText('Password')).toHaveValue('')
+    expect(
+      await screen.findByText('Registration successful. We sent a 6-digit code to your email.'),
+    ).toBeVisible()
+    expect(window.location.pathname + window.location.search).toBe('/verify-email') // no email in the URL
   })
 
   it('shows a backend error next to its field', async () => {

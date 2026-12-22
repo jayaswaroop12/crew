@@ -103,6 +103,7 @@ class AuthIntegrationTest {
     @Test
     void logsInAndReadsOwnDetails() throws Exception {
         register("Asha", "asha@example.com", PASSWORD, PASSWORD);
+        users.findByEmail("asha@example.com").orElseThrow().verifyEmail(); // EmailCodeIntegrationTest uses real codes
 
         String reply = login("ASHA@example.com", PASSWORD)
                 .andExpect(status().isOk())

@@ -58,7 +58,9 @@ class RefreshTokenIntegrationTest {
 
     @BeforeEach
     void createUser() {
-        asha = users.save(new User("Asha", "asha@example.com", passwordEncoder.encode("password1")));
+        asha = new User("Asha", "asha@example.com", passwordEncoder.encode("password1"));
+        asha.verifyEmail();
+        users.save(asha);
     }
 
     @AfterEach
@@ -105,7 +107,10 @@ class RefreshTokenIntegrationTest {
         refresh(stolen).andExpect(status().isUnauthorized());
 
         refresh(current).andExpect(status().isUnauthorized());
+        String newLogin = newSession();
         refresh(otherDevice).andExpect(status().isUnauthorized());
+        refresh(stolen).andExpect(status().isUnauthorized());
+        refresh(newLogin).andExpect(status().isOk()); // the old tokens cannot end a new login
     }
 
     @Test
@@ -122,7 +127,7 @@ class RefreshTokenIntegrationTest {
             start.countDown();
             assertThat(List.of(first.get(), second.get())).containsExactlyInAnyOrder(200, 401);
         }
-        assertThat(refreshTokens.findAll()).allMatch(RefreshToken::isRevoked);
+        assertThat(refreshTokens.count()).isZero(); // the second one looked stolen, so every login ended
     }
 
     @Test

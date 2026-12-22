@@ -99,6 +99,17 @@ export type Balances = { people: PersonBalance[]; payments: SuggestedPayment[] }
 export type Settlement = Omit<SuggestedPayment, 'mayConfirm'> & { id: number; createdAt: string; mayUndo: boolean }
 export type MyBalance = { communityId: number; communityName: string; balance: number }
 export type Activity = { id: number; userName: string; action: string; createdAt: string }
+// targetId is the event, poll or expense to open, if there is one.
+export type CrewNotification = {
+  id: number
+  type: 'EVENT' | 'POLL' | 'EXPENSE' | 'PAYMENT' | 'ROLE' | 'REMOVED'
+  targetId: number | null
+  communityId: number
+  communityName: string
+  message: string
+  read: boolean
+  createdAt: string
+}
 export type CreateCommunityInput = { name: string; description: string }
 
 export const crewApi = {
@@ -167,6 +178,16 @@ export const crewApi = {
   myBalances: () => request<MyBalance[]>('/api/me/balances'),
 
   activity: (id: number) => request<{ items: Activity[] }>(`/api/communities/${id}/activity`),
+
+  /** 20 at a time, newest first. "before" is the last id of the previous page. */
+  notifications: (unreadOnly: boolean, before?: number) =>
+    request<{ items: CrewNotification[]; hasMore: boolean }>(
+      `/api/me/notifications?unread=${unreadOnly}${before ? `&before=${before}` : ''}`,
+    ),
+  unreadCount: () => request<{ count: number }>('/api/me/notifications/unread-count'),
+  markRead: (notificationId: number) =>
+    request<void>(`/api/me/notifications/${notificationId}/read`, { method: 'PUT' }),
+  markAllRead: () => request<void>('/api/me/notifications/read-all', { method: 'PUT' }),
 }
 
 // TanStack Query stores each answer under a key. Everything about one community starts with
@@ -177,6 +198,9 @@ export const keys = {
   myEvents: ['mine', 'events'],
   myPolls: ['mine', 'polls'],
   myBalances: ['mine', 'balances'],
+  notifications: ['notifications'],
+  notificationList: (filter: string) => ['notifications', 'list', filter],
+  unreadCount: ['notifications', 'count'],
   community: (id: number | string) => ['community', String(id)],
   members: (id: number) => ['community', String(id), 'members'],
   events: (id: number) => ['community', String(id), 'events'],

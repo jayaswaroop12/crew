@@ -58,7 +58,9 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
-                                "/api/auth/refresh", "/api/auth/logout").permitAll()
+                                "/api/auth/refresh", "/api/auth/logout", "/api/auth/verify-email",
+                                "/api/auth/resend-code", "/api/auth/forgot-password",
+                                "/api/auth/reset-password").permitAll()
                         // Safe default: anything not listed above needs a login
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(server -> server

@@ -46,6 +46,15 @@ public class User {
         this.passwordHash = passwordHash;
     }
 
+    /** Called after the user typed the code from the email. */
+    public void verifyEmail() {
+        this.emailVerified = true;
+    }
+
+    public void changePassword(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+    }
+
     public Long getId() {
         return id;
     }

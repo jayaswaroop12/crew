@@ -20,7 +20,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Slows down password guessing. Each IP address gets a "bucket" of requests per endpoint
+ * Slows down guessing of passwords and codes. Each IP address gets a "bucket" of requests per endpoint
  * that refills over time. An empty bucket means 429.
  */
 public class RateLimitFilter extends OncePerRequestFilter {
@@ -42,7 +42,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
         this.limits = List.of(
                 limit("login", properties.loginPerMinute(), Duration.ofMinutes(1)),
                 limit("register", properties.registerPerHour(), Duration.ofHours(1)),
-                limit("refresh", properties.refreshPerMinute(), Duration.ofMinutes(1)));
+                limit("refresh", properties.refreshPerMinute(), Duration.ofMinutes(1)),
+                limit("verify-email", properties.checkCodePerMinute(), Duration.ofMinutes(1)),
+                limit("reset-password", properties.checkCodePerMinute(), Duration.ofMinutes(1)),
+                limit("resend-code", properties.sendCodePerHour(), Duration.ofHours(1)),
+                limit("forgot-password", properties.sendCodePerHour(), Duration.ofHours(1)));
     }
 
     private static Limit limit(String name, int requests, Duration period) {

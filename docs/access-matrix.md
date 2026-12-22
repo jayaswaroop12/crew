@@ -1,6 +1,6 @@
 # Access Matrix
 
-Who may use each of the 43 API endpoints. The server checks these rules on every request, using the role
+Who may use each of the 51 API endpoints. The server checks these rules on every request, using the role
 stored in the database. The automated test `RoleAccessTest` calls every endpoint as every kind of user and
 fails if an answer is different or if an endpoint is missing from its table.
 
@@ -17,10 +17,18 @@ fails if an answer is different or if an endpoint is missing from its table.
 | `POST /api/auth/login` | Yes | Yes | Yes | Yes | Yes |
 | `POST /api/auth/refresh` (needs a valid refresh cookie) | Yes | Yes | Yes | Yes | Yes |
 | `POST /api/auth/logout` | Yes | Yes | Yes | Yes | Yes |
+| `POST /api/auth/verify-email` (needs the code from the email) | Yes | Yes | Yes | Yes | Yes |
+| `POST /api/auth/resend-code` | Yes | Yes | Yes | Yes | Yes |
+| `POST /api/auth/forgot-password` | Yes | Yes | Yes | Yes | Yes |
+| `POST /api/auth/reset-password` (needs the code from the email) | Yes | Yes | Yes | Yes | Yes |
 | `GET /api/me` | Yes | Yes | Yes | Yes | Login |
 | `GET /api/me/events` (only my own communities) | Yes | Yes | Yes | Yes | Login |
 | `GET /api/me/polls` (only my own communities) | Yes | Yes | Yes | Yes | Login |
 | `GET /api/me/balances` (only my own communities) | Yes | Yes | Yes | Yes | Login |
+| `GET /api/me/notifications` (only my own) | Yes | Yes | Yes | Yes | Login |
+| `GET /api/me/notifications/unread-count` (only my own) | Yes | Yes | Yes | Yes | Login |
+| `PUT /api/me/notifications/{notificationId}/read` (someone else's: `404`) | Only their own | Only their own | Only their own | Only their own | Login |
+| `PUT /api/me/notifications/read-all` (only my own) | Yes | Yes | Yes | Yes | Login |
 
 ## Communities and invites
 
@@ -87,6 +95,12 @@ If the receiver has left the community, the owner or an admin confirms and undoe
 
 ## Rules that go beyond the table
 
+- Nobody can log in before their email is verified (`403`), and only a correct password reveals that.
+- A code from an email works once, for 15 minutes, and stops after 5 wrong tries. One account gets at most one code
+  per minute and 5 per hour.
+- "Forgot password" and "Send a new code" give the same answer for every address.
+- A new password ends the login on every device. An access token that is already in use lasts up to 15 minutes more.
+- Whoever leaves or is removed loses the notifications of that community.
 - The owner cannot leave, be removed or be demoted, so a community always has an owner.
 - A community that does not exist gives an outsider the same `403` as a real one.
 - An owner or admin of one community has no rights in another.

@@ -67,7 +67,7 @@ public class RefreshTokenService {
         }
         User user = saved.getUser();
         if (refreshTokens.revokeIfActive(saved.getId()) == 0) {
-            refreshTokens.revokeAllOfUser(user.getId());
+            deleteAll(user);
             log.warn("A used refresh token was sent again. All sessions of user {} were cancelled.", user.getId());
             throw notLoggedIn();
         }
@@ -80,6 +80,15 @@ public class RefreshTokenService {
         if (token != null) {
             refreshTokens.findByTokenHash(hash(token)).ifPresent(saved -> refreshTokens.revokeIfActive(saved.getId()));
         }
+    }
+
+    /**
+     * Ends the login on every device. The tokens are deleted and not only cancelled, because a cancelled token
+     * that comes back looks stolen: an old phone would then end the new login too.
+     */
+    @Transactional
+    public void deleteAll(User user) {
+        refreshTokens.deleteAllOfUser(user.getId());
     }
 
     /** Deletes expired tokens one minute after the start, and then once a day. */

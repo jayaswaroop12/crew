@@ -15,8 +15,8 @@ Authentication and Role-Based Access Control*.
 | Events, answers (Going, Maybe, Can't go) and an activity feed | Done |
 | Polls: one or several choices, named or anonymous, live results | Done |
 | Expenses: split equally, by exact amounts or by percentages, balances, settle up with few payments | Done |
-| Notifications | Planned |
-| Email verification and password reset | Planned |
+| Email verification and password reset with 6-digit codes | Done |
+| Notifications with an unread count | Done |
 
 ## Technology
 
@@ -59,7 +59,23 @@ npm --prefix frontend run dev
 | http://localhost:8081/swagger-ui | All API endpoints, ready to try |
 | http://localhost:8081/api/health | Shows whether the server and the database work |
 
+New accounts need a 6-digit code. By default no email is sent: the code is printed in the backend terminal.
+
 To watch the database change while you use the website, run `scripts\watch-data.ps1`. It only reads.
+
+## Send real emails (optional)
+
+1. Turn on 2-Step Verification in your Google Account.
+2. Create an App Password at https://myaccount.google.com/apppasswords.
+3. Write these lines in `.env`, with the App Password without spaces. Never use your normal password.
+
+   ```
+   MAIL_MODE=smtp
+   MAIL_USERNAME=your-address@gmail.com
+   MAIL_PASSWORD=your-app-password
+   ```
+
+4. Restart the backend.
 
 ## Test
 
@@ -89,6 +105,7 @@ code is tested, or if an endpoint is missing from the role tests.
 - The access token lasts 15 minutes and stays in the browser's memory. The refresh token lasts 7 days, works once
   and is kept in a cookie that JavaScript cannot read.
 - The server checks the login and the role on every request. Hiding a button is only for convenience.
-- Login, registration and token renewal have rate limits.
+- Login, registration, token renewal and all email codes have rate limits.
+- Nobody can log in before proving their email address. Only a keyed hash (HMAC) of each code is stored.
 - Only the person who receives money can confirm a payment. The server calculates every share, without losing a paisa.
 - Secrets are in `.env`, which Git ignores. [.env.example](.env.example) shows what it needs.

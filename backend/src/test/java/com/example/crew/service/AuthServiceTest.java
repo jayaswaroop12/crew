@@ -27,12 +27,13 @@ class AuthServiceTest {
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
     private final TokenService tokenService = mock(TokenService.class);
     private final RefreshTokenService refreshTokenService = mock(RefreshTokenService.class);
+    private final EmailCodeService codes = mock(EmailCodeService.class);
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
         when(passwordEncoder.encode(any())).thenReturn("dummy-hash");
-        authService = new AuthService(users, passwordEncoder, tokenService, refreshTokenService);
+        authService = new AuthService(users, passwordEncoder, tokenService, refreshTokenService, codes);
     }
 
     @Test
@@ -43,6 +44,7 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.register(
                 new RegisterRequest("Asha", "asha@example.com", "password1", "password1")))
                 .isInstanceOf(EmailAlreadyUsedException.class);
+        verifyNoInteractions(codes);
     }
 
     @Test

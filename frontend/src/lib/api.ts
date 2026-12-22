@@ -13,6 +13,7 @@ let onSessionEnded: () => void = () => {}
 export type User = { id: number; name: string; email: string; emailVerified: boolean; createdAt: string }
 export type RegisterInput = { name: string; email: string; password: string; confirmPassword: string }
 export type LoginInput = { email: string; password: string }
+export type ResetPasswordInput = { email: string; code: string; password: string; confirmPassword: string }
 
 /** An error with a message that is safe to show. Status 0 means the server did not answer. */
 export class ApiError extends Error {
@@ -99,6 +100,18 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 export const authApi = {
   register: async (input: RegisterInput) =>
     read<User>(await send('/api/auth/register', { method: 'POST', body: input })),
+
+  verifyEmail: async (body: { email: string; code: string }) =>
+    read<void>(await send('/api/auth/verify-email', { method: 'POST', body })),
+
+  resendCode: async (email: string) =>
+    read<void>(await send('/api/auth/resend-code', { method: 'POST', body: { email } })),
+
+  forgotPassword: async (email: string) =>
+    read<void>(await send('/api/auth/forgot-password', { method: 'POST', body: { email } })),
+
+  resetPassword: async (body: ResetPasswordInput) =>
+    read<void>(await send('/api/auth/reset-password', { method: 'POST', body })),
 
   login: (input: LoginInput) =>
     withSessionLock(async () => {

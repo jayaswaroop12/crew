@@ -5,6 +5,7 @@ import com.example.crew.dto.ExpenseResponse;
 import com.example.crew.entity.CommunityMember;
 import com.example.crew.entity.CommunityRole;
 import com.example.crew.entity.Expense;
+import com.example.crew.entity.NotificationType;
 import com.example.crew.entity.SplitType;
 import com.example.crew.entity.User;
 import com.example.crew.exception.ForbiddenException;
@@ -16,8 +17,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,14 +35,16 @@ public class ExpenseService {
     private final BalanceService balances;
     private final CommunityAccessService access;
     private final ActivityService activity;
+    private final NotificationService notifications;
 
     public ExpenseService(ExpenseRepository expenses, CommunityMemberRepository members, BalanceService balances,
-            CommunityAccessService access, ActivityService activity) {
+            CommunityAccessService access, ActivityService activity, NotificationService notifications) {
         this.expenses = expenses;
         this.members = members;
         this.balances = balances;
         this.access = access;
         this.activity = activity;
+        this.notifications = notifications;
     }
 
     /** Every member may add an expense, also one that someone else paid. */
@@ -51,6 +56,9 @@ public class ExpenseService {
         fill(expense, request, currentMembers(communityId));
         expenses.save(expense);
         record(me, "added", expense);
+        Set<Long> involved = new HashSet<>(Set.of(expense.getPaidBy().getId()));
+        expense.getSplits().forEach(split -> involved.add(split.getUser().getId()));
+        notifications.tell(involved, me, NotificationType.EXPENSE, expense.getId(), describe("added", expense));
         return ExpenseResponse.from(expense, true);
     }
 
@@ -145,7 +153,11 @@ public class ExpenseService {
     }
 
     private void record(CommunityMember me, String verb, Expense expense) {
-        activity.record(me.getCommunity(), me.getUser(),
-                verb + " the expense \"" + expense.getTitle() + "\" (" + Money.format(expense.getAmount()) + ")");
+        activity.record(me.getCommunity(), me.getUser(), describe(verb, expense));
+    }
+
+    private static String describe(String verb, Expense expense) {
+        String amount = Money.format(expense.getAmount());
+        return "%s the expense \"%s\" (%s)".formatted(verb, expense.getTitle(), amount);
     }
 }

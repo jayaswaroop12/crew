@@ -6,6 +6,7 @@ import com.example.crew.dto.RsvpCounts;
 import com.example.crew.dto.UpcomingEventResponse;
 import com.example.crew.entity.CommunityMember;
 import com.example.crew.entity.Event;
+import com.example.crew.entity.NotificationType;
 import com.example.crew.entity.Rsvp;
 import com.example.crew.entity.RsvpStatus;
 import com.example.crew.exception.InvalidFieldException;
@@ -29,13 +30,15 @@ public class EventService {
     private final RsvpRepository rsvps;
     private final CommunityAccessService access;
     private final ActivityService activity;
+    private final NotificationService notifications;
 
     public EventService(EventRepository events, RsvpRepository rsvps, CommunityAccessService access,
-            ActivityService activity) {
+            ActivityService activity, NotificationService notifications) {
         this.events = events;
         this.rsvps = rsvps;
         this.access = access;
         this.activity = activity;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -45,6 +48,8 @@ public class EventService {
         Event event = events.save(new Event(admin.getCommunity(), admin.getUser(), request.title().strip(),
                 clean(request.description()), request.venue().strip(), request.eventDate(), request.budget()));
         activity.record(admin.getCommunity(), admin.getUser(), "created the event \"" + event.getTitle() + "\"");
+        notifications.tellAll(admin, NotificationType.EVENT, event.getId(),
+                "created the event \"" + event.getTitle() + "\"");
         return EventResponse.from(event, new RsvpCounts(0, 0, 0), null);
     }
 
@@ -82,9 +87,14 @@ public class EventService {
         if (!request.eventDate().equals(event.getEventDate())) {
             requireFuture(request.eventDate());
         }
+        String changed = describeChange(event, request);
         event.update(request.title().strip(), clean(request.description()), request.venue().strip(),
                 request.eventDate(), request.budget());
         activity.record(admin.getCommunity(), admin.getUser(), "edited the event \"" + event.getTitle() + "\"");
+        if (changed != null) { // a new title or description is not worth a message
+            notifications.tell(rsvps.findInterestedUserIds(eventId), admin, NotificationType.EVENT, eventId,
+                    "changed " + changed + " of \"" + event.getTitle() + "\"");
+        }
         return describe(event, userId);
     }
 
@@ -93,8 +103,21 @@ public class EventService {
     public void delete(Long communityId, Long eventId, Long userId) {
         CommunityMember admin = access.requireAdmin(communityId, userId);
         Event event = requireEvent(communityId, eventId);
+        List<Long> interested = rsvps.findInterestedUserIds(eventId); // before the answers are deleted too
         events.delete(event);
         activity.record(admin.getCommunity(), admin.getUser(), "deleted the event \"" + event.getTitle() + "\"");
+        notifications.tell(interested, admin, NotificationType.EVENT, null,
+                "deleted the event \"" + event.getTitle() + "\"");
+    }
+
+    /** Says what people who plan to come must know, or null if the date, time and venue stay the same. */
+    private static String describeChange(Event event, EventRequest request) {
+        boolean newDate = !request.eventDate().equals(event.getEventDate());
+        boolean newVenue = !request.venue().strip().equals(event.getVenue());
+        if (newDate && newVenue) {
+            return "the date, time and venue";
+        }
+        return newDate ? "the date and time" : newVenue ? "the venue" : null;
     }
 
     /** Finds an event of this community. An event of another community counts as not found. */

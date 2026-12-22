@@ -3,6 +3,7 @@ package com.example.crew.service;
 import com.example.crew.dto.MemberResponse;
 import com.example.crew.entity.CommunityMember;
 import com.example.crew.entity.CommunityRole;
+import com.example.crew.entity.NotificationType;
 import com.example.crew.exception.ForbiddenException;
 import com.example.crew.exception.InvalidFieldException;
 import com.example.crew.exception.NotFoundException;
@@ -25,15 +26,18 @@ public class MemberService {
     private final BalanceService balances;
     private final CommunityAccessService access;
     private final ActivityService activity;
+    private final NotificationService notifications;
 
     public MemberService(CommunityMemberRepository members, RsvpRepository rsvps, PollVoteRepository pollVotes,
-            BalanceService balances, CommunityAccessService access, ActivityService activity) {
+            BalanceService balances, CommunityAccessService access, ActivityService activity,
+            NotificationService notifications) {
         this.members = members;
         this.rsvps = rsvps;
         this.pollVotes = pollVotes;
         this.balances = balances;
         this.access = access;
         this.activity = activity;
+        this.notifications = notifications;
     }
 
     /** Lists the owner first, then admins, then members. Only the owner and admins receive the emails. */
@@ -62,6 +66,8 @@ public class MemberService {
             String name = target.getUser().getName();
             activity.record(owner.getCommunity(), owner.getUser(),
                     newRole == CommunityRole.ADMIN ? "made " + name + " an admin" : "made " + name + " a member");
+            notifications.tell(List.of(targetUserId), owner, NotificationType.ROLE, null,
+                    newRole == CommunityRole.ADMIN ? "made you an admin" : "made you a member");
         }
         return MemberResponse.from(target, true);
     }
@@ -83,6 +89,7 @@ public class MemberService {
         }
         deleteMembership(target);
         activity.record(actor.getCommunity(), actor.getUser(), "removed " + target.getUser().getName());
+        notifications.tellRemoved(target.getUser(), actor);
     }
 
     /** Anyone except the owner can leave, but only after settling up. */
@@ -98,13 +105,14 @@ public class MemberService {
         activity.record(member.getCommunity(), member.getUser(), "left the community");
     }
 
-    /** Also removes answers to upcoming events and votes in open polls, so only members are counted. */
+    /** Also removes answers to upcoming events, votes in open polls, and what the person was told. */
     private void deleteMembership(CommunityMember member) {
         Long communityId = member.getCommunity().getId();
         Long userId = member.getUser().getId();
         Instant now = Instant.now();
         rsvps.deleteUpcoming(communityId, userId, now);
         pollVotes.deleteFromOpenPolls(communityId, userId, now);
+        notifications.forget(communityId, userId);
         members.delete(member);
     }
 

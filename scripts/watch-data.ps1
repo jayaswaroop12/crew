@@ -22,6 +22,9 @@ $views = @(
     @{ Title = 'rsvps (latest change first)'; Head = 'id', 'user', 'event', 'status'; Width = 5, 16, 20, 10
         Sql = 'SELECT r.id, u.name, e.title, r.status FROM rsvps r JOIN users u ON u.id = r.user_id
                JOIN events e ON e.id = r.event_id ORDER BY r.updated_at DESC LIMIT 6' },
+    @{ Title = 'notifications (newest 5)'; Head = 'id', 'for', 'message', 'read'; Width = 5, 16, 44, 5
+        Sql = 'SELECT n.id, u.name, n.message, n.is_read FROM notifications n JOIN users u ON u.id = n.user_id
+               ORDER BY n.id DESC LIMIT 5' },
     @{ Title = 'activity_log (newest 5)'; Head = 'id', 'user', 'action'; Width = 5, 16, 44
         Sql = 'SELECT a.id, u.name, a.action FROM activity_log a JOIN users u ON u.id = a.user_id
                ORDER BY a.id DESC LIMIT 5' }

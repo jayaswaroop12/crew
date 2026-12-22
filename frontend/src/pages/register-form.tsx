@@ -1,15 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { Link, useLocation } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { FormField } from '@/components/form-field'
 import { FormMessage } from '@/components/form-message'
 import { Button } from '@/components/ui/button'
 import { authApi, type RegisterInput } from '@/lib/api'
+import { useAuthFlow } from '@/lib/auth-flow'
 import { registerSchema } from '@/lib/auth-schemas'
 import { showApiError } from '@/lib/form-errors'
 
-export function RegisterForm({ onRegistered }: { onRegistered: (email: string) => void }) {
-  const location = useLocation()
+/** After registering, the visitor goes on to the code screen. */
+export function RegisterForm() {
+  const { from } = useAuthFlow()
+  const navigate = useNavigate()
   const form = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
     defaultValues: { name: '', email: '', password: '', confirmPassword: '' },
@@ -19,7 +22,8 @@ export function RegisterForm({ onRegistered }: { onRegistered: (email: string) =
   const submit = form.handleSubmit(async (input) => {
     try {
       await authApi.register(input)
-      onRegistered(input.email)
+      // replace: "Back" should not return to a form that was already sent
+      void navigate('/verify-email', { replace: true, state: { from, email: input.email, registered: true } })
     } catch (error) {
       showApiError(error, form)
     }
@@ -57,7 +61,7 @@ export function RegisterForm({ onRegistered }: { onRegistered: (email: string) =
       <p className="text-center text-sm text-muted-foreground">
         Already registered?{' '}
         <Button asChild variant="link" size="inline">
-          <Link to="/auth?tab=login" replace state={location.state}>
+          <Link to="/auth?tab=login" replace state={{ from }}>
             Log in
           </Link>
         </Button>

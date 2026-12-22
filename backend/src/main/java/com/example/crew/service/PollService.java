@@ -5,6 +5,7 @@ import com.example.crew.dto.PollResponse;
 import com.example.crew.dto.PollResponse.OptionResult;
 import com.example.crew.dto.PollResponse.Voter;
 import com.example.crew.entity.CommunityMember;
+import com.example.crew.entity.NotificationType;
 import com.example.crew.entity.Poll;
 import com.example.crew.entity.PollOption;
 import com.example.crew.entity.PollVote;
@@ -33,13 +34,15 @@ public class PollService {
     private final PollVoteRepository votes;
     private final CommunityAccessService access;
     private final ActivityService activity;
+    private final NotificationService notifications;
 
     public PollService(PollRepository polls, PollVoteRepository votes, CommunityAccessService access,
-            ActivityService activity) {
+            ActivityService activity, NotificationService notifications) {
         this.polls = polls;
         this.votes = votes;
         this.access = access;
         this.activity = activity;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -49,6 +52,8 @@ public class PollService {
         Poll poll = polls.save(new Poll(admin.getCommunity(), admin.getUser(), request.question().strip(),
                 cleanOptions(request), request.multipleChoice(), request.anonymous(), request.deadline()));
         record(admin, "created", poll);
+        notifications.tellAll(admin, NotificationType.POLL, poll.getId(),
+                "created the poll \"" + poll.getQuestion() + "\"");
         return describe(poll, userId);
     }
 

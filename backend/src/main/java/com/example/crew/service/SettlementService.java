@@ -3,6 +3,7 @@ package com.example.crew.service;
 import com.example.crew.dto.SettlementRequest;
 import com.example.crew.dto.SettlementResponse;
 import com.example.crew.entity.CommunityMember;
+import com.example.crew.entity.NotificationType;
 import com.example.crew.entity.Settlement;
 import com.example.crew.entity.User;
 import com.example.crew.exception.ConflictException;
@@ -27,14 +28,16 @@ public class SettlementService {
     private final BalanceService balances;
     private final CommunityAccessService access;
     private final ActivityService activity;
+    private final NotificationService notifications;
 
     public SettlementService(SettlementRepository settlements, UserRepository users, BalanceService balances,
-            CommunityAccessService access, ActivityService activity) {
+            CommunityAccessService access, ActivityService activity, NotificationService notifications) {
         this.settlements = settlements;
         this.users = users;
         this.balances = balances;
         this.access = access;
         this.activity = activity;
+        this.notifications = notifications;
     }
 
     /** Marks a payment as received. It can be a part of the debt, but never more than the debt. */
@@ -57,6 +60,7 @@ public class SettlementService {
         User to = users.getReferenceById(request.toUserId());
         Settlement settlement = settlements.save(new Settlement(me.getCommunity(), from, to, request.amount()));
         record(me, "received", "recorded", settlement);
+        tellPayer(me, "marked", "as received", settlement);
         return SettlementResponse.from(settlement, true);
     }
 
@@ -80,6 +84,15 @@ public class SettlementService {
         requireReceiver(communityId, settlement.getTo().getId(), me);
         settlements.delete(settlement);
         record(me, "undid", "undid", settlement);
+        tellPayer(me, "undid", "", settlement);
+    }
+
+    /** "Ravi marked your payment of ₹500.00 as received". Names the receiver only if someone else marked it. */
+    private void tellPayer(CommunityMember me, String verb, String ending, Settlement settlement) {
+        boolean mine = settlement.getTo().getId().equals(me.getUser().getId());
+        String text = verb + " your payment of " + Money.format(settlement.getAmount())
+                + (mine ? "" : " to " + settlement.getTo().getName()) + " " + ending;
+        notifications.tell(List.of(settlement.getFrom().getId()), me, NotificationType.PAYMENT, null, text.strip());
     }
 
     private void requireReceiver(Long communityId, Long receiverId, CommunityMember me) {

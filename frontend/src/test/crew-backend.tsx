@@ -114,6 +114,8 @@ export function backendAs(role: Role, extra: Parameters<typeof fakeBackend>[0] =
     'GET /api/communities/7/expenses/6': () => ({ body: dinner }),
     'GET /api/communities/7/balances': () => ({ body: balances }),
     'GET /api/communities/7/settlements': () => ({ body: [payback] }),
+    'GET /api/me/notifications': () => ({ body: { items: [], hasMore: false } }),
+    'GET /api/me/notifications/unread-count': () => ({ body: { count: 0 } }),
     ...extra,
   })
 }
