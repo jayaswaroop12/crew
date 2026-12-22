@@ -71,12 +71,12 @@ function EventInfo({ event }: { event: CrewEvent }) {
 
 function Detail({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 items-start gap-3">
-      <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-accent-foreground" />
-      <div className="min-w-0">
-        <dt className="text-small text-muted-foreground">{label}</dt>
-        <dd className="font-medium wrap-anywhere">{children}</dd>
-      </div>
+    <div className="relative min-w-0 pl-8">
+      <dt className="text-small text-muted-foreground">
+        <Icon aria-hidden="true" className="absolute top-0.5 left-0 size-5 text-accent-foreground" />
+        {label}
+      </dt>
+      <dd className="font-medium wrap-anywhere">{children}</dd>
     </div>
   )
 }

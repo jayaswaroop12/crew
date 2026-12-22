@@ -42,7 +42,7 @@ describe('Event details', () => {
     await user.click(await screen.findByRole('button', { name: 'Delete' }))
     expect(backend.count('DELETE /api/communities/7/events/9')).toBe(0)
     await user.click(await screen.findByRole('button', { name: 'Delete event' }))
-    expect(await screen.findByRole('heading', { name: 'Upcoming events' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Events' })).toBeVisible()
     expect(backend.count('DELETE /api/communities/7/events/9')).toBe(1)
   })
 

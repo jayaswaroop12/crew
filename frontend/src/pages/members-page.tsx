@@ -197,14 +197,16 @@ function MembersTable({ members }: { members: Member[] }) {
               <TableCell>
                 <span className="flex items-center gap-3 font-medium">
                   <Avatar name={member.name} />
-                  <span className="wrap-anywhere">
+                  <span className="min-w-20 wrap-anywhere">
                     {member.name}
                     {member.userId === user?.id && ' (you)'}
                   </span>
                 </span>
               </TableCell>
               {myRole !== 'MEMBER' && (
-                <TableCell className="wrap-anywhere text-muted-foreground">{member.email}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  <Email address={member.email ?? ''} />
+                </TableCell>
               )}
               <TableCell>
                 {myRole === 'OWNER' && member.role !== 'OWNER' ? (
@@ -255,5 +257,17 @@ function MembersTable({ members }: { members: Member[] }) {
         danger
       />
     </>
+  )
+}
+
+/** On a narrow screen the address breaks before the "@" and not in the middle of a word. */
+function Email({ address }: { address: string }) {
+  const at = address.lastIndexOf('@')
+  return (
+    <span className="block min-w-28 wrap-anywhere">
+      {address.slice(0, at)}
+      <wbr />
+      {address.slice(at)}
+    </span>
   )
 }

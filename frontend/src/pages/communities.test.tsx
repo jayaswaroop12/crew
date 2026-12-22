@@ -71,6 +71,27 @@ describe('Community page', () => {
     expect(screen.queryByText('Old trek')).not.toBeInTheDocument()
   })
 
+  it('shows past events, the newest first, with their final answers', async () => {
+    const past = (id: number, title: string, eventDate: string) => ({ ...trek, id, title, eventDate })
+    backendAs('MEMBER', {
+      'GET /api/communities/7/events': () => ({
+        body: [
+          past(1, 'Old trek', '2020-01-01T03:30:00Z'),
+          { ...past(2, 'Museum visit', '2021-05-08T03:30:00Z'), myRsvp: 'NOT_GOING' },
+          trek,
+        ],
+      }),
+    })
+    const user = await open('/communities/7')
+    await user.click(await screen.findByRole('button', { name: 'Past 2' }))
+    const card = within(screen.getByRole('region', { name: 'Events' }))
+    expect(card.getAllByRole('heading', { level: 3 }).map((title) => title.textContent)).toEqual(['Museum visit', 'Old trek'])
+    expect(card.getByText(/8 May, 2021/)).toBeVisible()
+    expect(card.getByText('1 going, 0 maybe, 0 can\'t go. You answered "Can\'t go".')).toBeVisible()
+    expect(card.getByText(/You did not answer/)).toBeVisible()
+    expect(card.queryByRole('button', { name: /^Going/ })).not.toBeInTheDocument()
+  })
+
   it('hides both from a member', async () => {
     backendAs('MEMBER')
     await open('/communities/7')

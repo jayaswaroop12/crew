@@ -18,6 +18,7 @@ export function EventsPage() {
       {events.data ? (
         events.data.length > 0 ? (
           <Card>
+            <h2 className="sr-only">Upcoming events</h2>
             <ul className="grid gap-5">
               {events.data.map((event) => (
                 <UpcomingEventItem key={event.id} event={event} />

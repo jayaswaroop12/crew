@@ -253,7 +253,7 @@ function SettleUpCard({ balances }: { balances: Balances }) {
             {payment.mayConfirm && (
               <Button
                 variant="outline"
-                aria-label={`Mark the payment from ${payment.from} as received`}
+                aria-label={`Mark as received from ${payment.from}`}
                 className="justify-self-start"
                 onClick={() => setReceiving(payment)}
               >

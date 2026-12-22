@@ -19,7 +19,10 @@ export function CommunitiesPage() {
       </div>
       {communities.data && events.data ? (
         communities.data.length > 0 ? (
-          <CommunityGrid communities={communities.data} events={events.data} />
+          <>
+            <h2 className="sr-only">All communities</h2>
+            <CommunityGrid communities={communities.data} events={events.data} />
+          </>
         ) : (
           <EmptyState icon={Users} title="No communities yet">
             Create one for your group, or join a friend's with an invite code.

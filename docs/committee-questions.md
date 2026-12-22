@@ -1,0 +1,85 @@
+# Questions the committee may ask
+
+Short answers to practise. Say them in your own words, and open the file in brackets if you want to show the code.
+
+## The project
+
+**1. What is Crew, and what problem does it solve?**
+Friends usually plan in many places: a chat, a poll tool and a notebook for expenses. Crew puts communities,
+events, polls and expenses in one website. Everyone sees and does only what their role allows.
+
+**2. How do the parts work together?**
+The React website runs in the browser and sends JSON requests to the Spring Boot backend. The backend checks the
+login, the input and the role, and then reads or writes the PostgreSQL database. Inside the backend, each layer has
+one job: controller, service, repository.
+
+**3. Why did you choose Spring Boot and PostgreSQL?**
+Spring Boot is widely used in companies and has tested security tools, so I did not have to invent my own. The data
+has many links (users, communities, events, expenses), which suits a relational database. PostgreSQL can also enforce
+rules itself, for example "one RSVP per person and event".
+
+## Login and security
+
+**4. What is a JWT?**
+A small signed text that says "this is user 17, valid until 10:15". The server signs it with a secret key. If anyone
+changes one character, the signature no longer fits and the server refuses it. A JWT is signed, not encrypted, so it
+contains only the user's ID and no private data.
+
+**5. Why do you use two tokens?**
+The access token is sent with every request, so it lives only 15 minutes. If it is stolen, it is soon useless. The
+refresh token lasts 7 days and only gets new access tokens. It is in an HttpOnly cookie that JavaScript cannot read,
+and it works once. If a used one appears again, all sessions of that user are cancelled.
+
+**6. How do you stop a member from acting as an admin?**
+Hiding the buttons in the website is only for comfort. The real check is on the server: for every request it reads
+the role from the database and answers `403` if the role is not enough. The role is never taken from the request or
+the token, so a demoted admin loses the rights immediately. (`CommunityAccessService.java`)
+
+**7. How are passwords stored?**
+Only as a BCrypt hash, which cannot be turned back into the password. BCrypt is slow on purpose and adds a random
+salt, so guessing is expensive and equal passwords have different hashes.
+
+**8. Someone tries thousands of passwords or email codes. What happens?**
+After 10 logins per minute from one address, the server answers `429` (too many requests). An email code stops
+working after 5 wrong tries or 15 minutes. A wrong email and a wrong password give the same message, so an attacker
+cannot find out who has an account by logging in.
+
+**9. Is CSRF protection switched off? Is that safe?**
+CSRF means that another website secretly uses your login cookie. Our API does not use a cookie for normal requests:
+the access token is sent in a header, and another website does not know it. The only cookie is the refresh cookie, and
+`SameSite=Strict` stops the browser from sending it for other websites. (`RefreshCookieFactory.java`)
+
+## Expenses
+
+**10. How do you split ₹100 between 3 people?**
+The server calculates in paise, so ₹100 is 10,000 paise. Each person gets 3,333 paise and 1 is left over. That one
+goes to one of them: ₹33.34, ₹33.33 and ₹33.33. The shares always add up to exactly ₹100. We use `BigDecimal` for
+money, because `double` cannot store values like 0.1 exactly. (`SplitCalculator.java`)
+
+**11. How does "Settle up" work?**
+The person who owes the most pays the person who should get the most, and this is repeated until everyone is at zero.
+Each payment brings at least one person to zero, so 5 people need at most 4 payments. This is a greedy algorithm. It
+gives few payments, but not always the smallest possible number. (`DebtSimplifier.java`)
+
+## Quality and honesty
+
+**12. How do you know that it works?**
+There are 306 automated tests: 197 for the backend and 109 for the website. One test calls all 51 endpoints as owner,
+admin, member, outsider and visitor. It also fails if someone adds an endpoint and forgets to test it. The tests cover
+99% of the service code. That shows the code was run, not that it has no mistakes.
+
+**13. What are the limits of the project?**
+- After logout, an old access token still works until it expires, 15 minutes at most.
+- Rate limits are kept in memory, so they start again when the server restarts.
+- Crew records payments but does not move real money.
+- Not built yet: the audit log, the OWASP ZAP scan and Docker Compose. They are planned for Days 29 to 31.
+
+**14. Did you build this alone? Did you use AI?**
+Answer this one honestly, following your college's rules: Claude Code helped to plan, write and test the code. Then
+show what you understand. Good practice: explain one request from the button to the database, without notes.
+
+## Practise these three on the screen
+
+1. Log in as a member and open an event. Edit and Delete are not there.
+2. Open the same community as someone who is not a member. Nothing inside is shown.
+3. Add an expense of ₹100 for 3 people and show the shares.

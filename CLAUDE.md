@@ -158,10 +158,11 @@ Content is centered, max width 1200px, with 32px vertical padding.
    events with date badge, community name and the user's RSVP tag.
 3. **Community page (`/communities/:id`)**: plum hero banner with "You are the <role>" tag, community name,
    summary line (members, events, open polls), overlapping member avatars, a link "Manage members and roles",
-   and an Invite link box with a Copy button. Below, two columns. Left: "Upcoming events" with a "New event"
-   button (Owner and Admin only), event cards (date badge, title, time, venue, budget) with RSVP pills Going /
-   Maybe / Can't go and counts, then a "Recent activity" card. Right: a poll card with live result bars and an
-   "Open polls" button, and a "Balances" card (green amounts owed to you, red amounts you owe) with an "Open
+   and an Invite link box with a Copy button. Below, two columns. Left: "Events" with a "New event"
+   button (Owner and Admin only) and filter pills Upcoming and Past, event cards (date badge, title, time, venue,
+   budget) with RSVP pills Going / Maybe / Can't go and counts, then a "Recent activity" card. Past shows the newest
+   event first, with its full date and the final answers as text instead of the RSVP pills. Right: a poll card with
+   live result bars and an "Open polls" button, and a "Balances" card (green amounts owed to you, red amounts you owe) with an "Open
    expenses" button.
 4. **Members and roles (`/communities/:id/members`)**: table (Member with avatar, Email, Role, Joined, Actions).
    Role is a dropdown. Only the Owner can change roles or promote and demote admins; the Owner row is locked and

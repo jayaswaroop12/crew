@@ -96,7 +96,7 @@ code is tested, or if an endpoint is missing from the role tests.
 |---|---|
 | `backend` | The server: controllers, services, repositories, security and database migrations |
 | `frontend` | The website ([more about it](frontend/README.md)) |
-| `docs` | [Access matrix](docs/access-matrix.md), [ER diagram](docs/er-diagram.md) and the Month 1 documents |
+| `docs` | [Access matrix](docs/access-matrix.md), [ER diagram](docs/er-diagram.md), [committee questions](docs/committee-questions.md) and the Month 1 documents |
 | `scripts` | Database setup and the live data viewer |
 
 ## Security in short

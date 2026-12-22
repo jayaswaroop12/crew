@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
+import { useState } from 'react'
 import { PollSummary } from '@/components/poll-summary'
 import { Link } from 'react-router'
 import { useAuth } from '@/auth/auth-context'
 import { CopyInviteButton } from '@/components/copy-invite-button'
 import { EventCard } from '@/components/event-card'
+import { FilterPills } from '@/components/filter-pills'
 import { ErrorCard } from '@/components/page-states'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -12,7 +14,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { crewApi, keys, type Community } from '@/lib/crew-api'
-import { formatDateTime, formatMoney, plural, roleNames } from '@/lib/format'
+import { formatDateTime, formatMoney, hasStarted, plural, roleNames } from '@/lib/format'
 import { inviteLink } from '@/lib/invite'
 import { isOpen, LIVE, useNow } from '@/lib/polls'
 import { useCommunity } from '@/lib/use-community'
@@ -26,7 +28,7 @@ export function CommunityPage() {
       <Hero community={community} />
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="grid gap-6 lg:col-span-2">
-          <UpcomingEvents community={community} />
+          <EventsCard community={community} />
           <RecentActivity community={community} />
         </div>
         <div className="grid gap-6">
@@ -39,11 +41,15 @@ export function CommunityPage() {
 }
 
 /** Both the banner and the list use this, but TanStack Query asks the backend only once. */
-function useUpcomingEvents(communityId: number) {
+function useEvents(communityId: number) {
   return useQuery({
     queryKey: keys.events(communityId),
     queryFn: () => crewApi.events(communityId),
-    select: (events) => events.filter((event) => new Date(event.eventDate) > new Date()),
+    // The backend sorts by date, so the past ones are turned around: the newest first
+    select: (events) => ({
+      Upcoming: events.filter((event) => !hasStarted(event.eventDate)),
+      Past: events.filter((event) => hasStarted(event.eventDate)).reverse(),
+    }),
   })
 }
 
@@ -62,7 +68,7 @@ const FACES = 5
 
 function Hero({ community }: { community: Community }) {
   const members = useQuery({ queryKey: keys.members(community.id), queryFn: () => crewApi.members(community.id) })
-  const events = useUpcomingEvents(community.id)
+  const events = useEvents(community.id)
   const polls = useOpenPolls(community.id)
   const hidden = community.memberCount - FACES
   return (
@@ -73,7 +79,7 @@ function Hero({ community }: { community: Community }) {
         {community.description && <p className="wrap-anywhere text-hero-muted">{community.description}</p>}
         <p className="text-sm text-hero-muted">
           {plural(community.memberCount, 'member')}
-          {events.data && `, ${plural(events.data.length, 'upcoming event')}`}
+          {events.data && `, ${plural(events.data.Upcoming.length, 'upcoming event')}`}
           {polls.data && `, ${plural(polls.data.length, 'open poll')}`}
         </p>
         <div className="flex flex-wrap items-center gap-4">
@@ -108,14 +114,16 @@ function Hero({ community }: { community: Community }) {
   )
 }
 
-function UpcomingEvents({ community }: { community: Community }) {
-  const events = useUpcomingEvents(community.id)
+function EventsCard({ community }: { community: Community }) {
+  const [filter, setFilter] = useState<'Upcoming' | 'Past'>('Upcoming')
+  const events = useEvents(community.id)
+  const shown = events.data?.[filter]
   const mayCreate = community.myRole !== 'MEMBER'
   return (
-    <Card aria-labelledby="upcoming-events" className="grid gap-4">
+    <Card aria-labelledby="events" className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="upcoming-events" className="text-section">
-          Upcoming events
+        <h2 id="events" className="text-section">
+          Events
         </h2>
         {mayCreate && (
           <Button asChild>
@@ -126,16 +134,29 @@ function UpcomingEvents({ community }: { community: Community }) {
           </Button>
         )}
       </div>
-      {events.data ? (
-        events.data.length > 0 ? (
+      {events.data && (
+        <FilterPills
+          label="Filter events"
+          options={[
+            { value: 'Upcoming', count: events.data.Upcoming.length },
+            { value: 'Past', count: events.data.Past.length },
+          ]}
+          selected={filter}
+          onSelect={setFilter}
+        />
+      )}
+      {shown ? (
+        shown.length > 0 ? (
           <ul className="grid gap-4">
-            {events.data.map((event) => (
+            {shown.map((event) => (
               <EventCard key={event.id} communityId={community.id} event={event} />
             ))}
           </ul>
+        ) : filter === 'Past' ? (
+          <p className="text-muted-foreground">No past events yet.</p>
         ) : (
           <p className="text-muted-foreground">
-            No upcoming events. {mayCreate ? 'Plan the first one.' : 'The owner or an admin can plan one.'}
+            No upcoming events. {mayCreate ? 'Plan the next one.' : 'The owner or an admin can plan one.'}
           </p>
         )
       ) : events.error ? (

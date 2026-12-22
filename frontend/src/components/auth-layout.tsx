@@ -15,7 +15,7 @@ export function AuthLayout({ title, children }: { title: string; children: React
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <title>{`${title} | Crew`}</title>
-      <div className="bg-hero px-5 py-8 text-white sm:px-10 lg:flex lg:flex-col lg:justify-center lg:px-16">
+      <header className="bg-hero px-5 py-8 text-white sm:px-10 lg:flex lg:flex-col lg:justify-center lg:px-16">
         <div className="mx-auto w-full max-w-lg">
           <Logo />
           <h1 className="mt-6 text-2xl leading-tight sm:text-title lg:mt-12 lg:text-[40px]">
@@ -33,7 +33,7 @@ export function AuthLayout({ title, children }: { title: string; children: React
             ))}
           </ul>
         </div>
-      </div>
+      </header>
       <main className="flex items-start justify-center px-5 py-8 lg:items-center">
         <div className="w-full max-w-md rounded-card border bg-card p-5 shadow-card sm:p-8">{children}</div>
       </main>

@@ -101,7 +101,7 @@ describe('Expenses of one community', () => {
   it('lets the receiver mark a part of a payment as received', async () => {
     const backend = backendAs('MEMBER', { [`POST ${SETTLE}`]: () => ({ status: 201, body: payback }) })
     const user = await open(LIST)
-    await user.click(await screen.findByRole('button', { name: 'Mark the payment from Olga Owner as received' }))
+    await user.click(await screen.findByRole('button', { name: 'Mark as received from Olga Owner' }))
     const amount = screen.getByRole('textbox', { name: 'Amount in rupees' })
     expect(amount).toHaveValue('60')
     await user.clear(amount)

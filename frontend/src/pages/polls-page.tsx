@@ -49,15 +49,18 @@ function PollList({ polls }: { polls: Poll[] }) {
         onSelect={setFilter}
       />
       {shown.length > 0 ? (
-        <ul className="grid items-start gap-4 md:grid-cols-2">
-          {shown.map((poll) => (
-            <li key={poll.id}>
-              <Card>
-                <PollSummary poll={poll} showCommunity />
-              </Card>
-            </li>
-          ))}
-        </ul>
+        <>
+          <h2 className="sr-only">{filter} polls</h2>
+          <ul className="grid items-start gap-4 md:grid-cols-2">
+            {shown.map((poll) => (
+              <li key={poll.id}>
+                <Card>
+                  <PollSummary poll={poll} showCommunity />
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : filter === 'Open' ? (
         <EmptyState icon={ChartColumn} title="No open polls">
           When the owner or an admin of a community asks something, it will appear here.

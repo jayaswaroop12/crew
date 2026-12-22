@@ -101,7 +101,7 @@ describe('Poll page', () => {
     await user.click(await screen.findByRole('button', { name: 'Delete' }))
     expect(backend.count(`DELETE ${POLL}`)).toBe(0)
     await user.click(await screen.findByRole('button', { name: 'Delete poll' }))
-    expect(await screen.findByRole('heading', { name: 'Upcoming events' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Events' })).toBeVisible()
     expect(backend.count(`DELETE ${POLL}`)).toBe(1)
   })
 
