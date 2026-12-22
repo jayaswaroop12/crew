@@ -1,10 +1,13 @@
 package com.example.crew.controller;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -95,6 +98,16 @@ class WebSecurityTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Access-Control-Allow-Origin", OUR_SITE))
                 .andExpect(header().string("Access-Control-Expose-Headers", "Retry-After"));
+    }
+
+    @Test
+    void serverErrorsDoNotLeakDetails() throws Exception {
+        when(authService.login(any())).thenThrow(new IllegalStateException("table users is broken"));
+
+        login("/api/auth/login", "10.0.0.5")
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message").value("Something went wrong. Please try again."))
+                .andExpect(content().string(not(containsString("table users"))));
     }
 
     @Test

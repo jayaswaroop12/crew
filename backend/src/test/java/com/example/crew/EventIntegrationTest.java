@@ -14,15 +14,10 @@ import com.example.crew.entity.Event;
 import com.example.crew.entity.Rsvp;
 import com.example.crew.entity.RsvpStatus;
 import com.example.crew.entity.User;
-import com.example.crew.repository.EventRepository;
 import com.example.crew.repository.RsvpRepository;
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.ResultActions;
@@ -35,43 +30,15 @@ class EventIntegrationTest extends CommunityTestBase {
     private static final String GOOD_EVENT = """
             {"title":"Beach day","venue":"Marina","eventDate":"2099-01-10T09:00:00+05:30","budget":1500.50}""";
 
-    @Autowired private EventRepository events;
     @Autowired private RsvpRepository rsvps;
 
-    private Event event; // tomorrow
     private Event pastEvent; // yesterday
 
     @BeforeEach
     @Override
     void createSampleData() {
         super.createSampleData();
-        event = events.save(newEvent(community, "Trek", 1));
         pastEvent = events.save(newEvent(community, "Old trek", -1));
-    }
-
-    @Override
-    protected String fill(String path) {
-        return super.fill(path).replace("{event}", event.getId().toString());
-    }
-
-    // ---- Who may do what ----
-
-    @ParameterizedTest(name = "{0} {1}")
-    @CsvSource(delimiter = '|', textBlock = """
-            GET    | /api/communities/{id}/events               | 200 | 200 | 200 | 403
-            GET    | /api/communities/{id}/events/{event}       | 200 | 200 | 200 | 403
-            POST   | /api/communities/{id}/events               | 201 | 201 | 403 | 403
-            PUT    | /api/communities/{id}/events/{event}       | 200 | 200 | 403 | 403
-            DELETE | /api/communities/{id}/events/{event}       | 204 | 204 | 403 | 403
-            PUT    | /api/communities/{id}/events/{event}/rsvp  | 200 | 200 | 200 | 403
-            GET    | /api/communities/{id}/events/{event}/rsvps | 200 | 200 | 200 | 403
-            GET    | /api/communities/{id}/activity             | 200 | 200 | 200 | 403
-            """)
-    void checksEveryRole(String method, String path, int asOwner, int asAdmin, int asMember, int asOutsider)
-            throws Exception {
-        String body = path.endsWith("/rsvp") ? "{\"status\":\"GOING\"}"
-                : method.equals("POST") || method.equals("PUT") ? GOOD_EVENT : null;
-        checkRoles(method, path, body, asOwner, asAdmin, asMember, asOutsider);
     }
 
     // ---- Events ----
@@ -231,11 +198,6 @@ class EventIntegrationTest extends CommunityTestBase {
     }
 
     // ---- Helpers ----
-
-    private Event newEvent(Community where, String title, int daysFromNow) {
-        return new Event(where, owner, title, null, "Hill", Instant.now().plus(daysFromNow, ChronoUnit.DAYS),
-                new BigDecimal("100"));
-    }
 
     private ResultActions answer(User user, String status) throws Exception {
         return send("PUT", fill(EVENT) + "/rsvp", "{\"status\":\"" + status + "\"}", user);

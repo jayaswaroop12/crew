@@ -1,18 +1,22 @@
 package com.example.crew;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import com.example.crew.entity.Community;
 import com.example.crew.entity.CommunityMember;
 import com.example.crew.entity.CommunityRole;
+import com.example.crew.entity.Event;
 import com.example.crew.entity.User;
 import com.example.crew.repository.ActivityLogRepository;
 import com.example.crew.repository.CommunityMemberRepository;
 import com.example.crew.repository.CommunityRepository;
+import com.example.crew.repository.EventRepository;
 import com.example.crew.repository.UserRepository;
 import com.example.crew.service.TokenService;
 import com.jayway.jsonpath.JsonPath;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +39,7 @@ abstract class CommunityTestBase {
     @Autowired protected UserRepository users;
     @Autowired protected CommunityRepository communities;
     @Autowired protected CommunityMemberRepository members;
+    @Autowired protected EventRepository events;
     @Autowired protected ActivityLogRepository activityLog;
 
     protected User owner;
@@ -43,6 +48,7 @@ abstract class CommunityTestBase {
     protected User target; // a second normal member, used as the person who is removed or promoted
     protected User outsider;
     protected Community community;
+    protected Event event; // starts tomorrow
 
     @BeforeEach
     void createSampleData() {
@@ -57,6 +63,7 @@ abstract class CommunityTestBase {
         members.save(new CommunityMember(community, admin, CommunityRole.ADMIN));
         members.save(new CommunityMember(community, member, CommunityRole.MEMBER));
         members.save(new CommunityMember(community, target, CommunityRole.MEMBER));
+        event = events.save(newEvent(community, "Trek", 1));
     }
 
     @AfterEach
@@ -65,21 +72,13 @@ abstract class CommunityTestBase {
         users.deleteAllInBatch();
     }
 
-    /** Sends one request as every role and compares the status codes. Without a login it must be 401. */
-    protected void checkRoles(String method, String path, String body, int asOwner, int asAdmin, int asMember,
-            int asOutsider) throws Exception {
-        String[] names = {"owner", "admin", "member", "outsider", "nobody"};
-        int[] expected = {asOwner, asAdmin, asMember, asOutsider, 401};
-        for (int i = 0; i < names.length; i++) {
-            createSampleData(); // fresh data, because the last request may have deleted something
-            User caller = new User[] {owner, admin, member, outsider, null}[i];
-            int status = send(method, fill(path), body, caller).andReturn().getResponse().getStatus();
-            assertThat(status).as("%s %s as %s", method, path, names[i]).isEqualTo(expected[i]);
-        }
-    }
-
     protected User newUser(String name) {
         return users.save(new User(name, name + "@example.com", "hash"));
+    }
+
+    protected Event newEvent(Community where, String title, int daysFromNow) {
+        return new Event(where, owner, title, null, "Hill", Instant.now().plus(daysFromNow, ChronoUnit.DAYS),
+                new BigDecimal("100"));
     }
 
     /** Replaces names like {id} and {target} with real ids. */
@@ -88,7 +87,8 @@ abstract class CommunityTestBase {
                 .replace("{owner}", owner.getId().toString())
                 .replace("{admin}", admin.getId().toString())
                 .replace("{target}", target.getId().toString())
-                .replace("{outsider}", outsider.getId().toString());
+                .replace("{outsider}", outsider.getId().toString())
+                .replace("{event}", event.getId().toString());
     }
 
     /** Sends a request as the given user. Null means not logged in. */
@@ -98,9 +98,13 @@ abstract class CommunityTestBase {
             builder.contentType(MediaType.APPLICATION_JSON).content(body);
         }
         if (caller != null) {
-            builder.header("Authorization", "Bearer " + tokenService.createAccessToken(caller).accessToken());
+            builder.header("Authorization", "Bearer " + tokenFor(caller));
         }
         return mockMvc.perform(builder);
+    }
+
+    protected String tokenFor(User user) {
+        return tokenService.createAccessToken(user).accessToken();
     }
 
     protected static String message(ResultActions result) throws Exception {

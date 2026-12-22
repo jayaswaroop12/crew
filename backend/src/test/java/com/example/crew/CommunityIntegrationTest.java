@@ -14,33 +14,15 @@ import com.example.crew.entity.Community;
 import com.example.crew.entity.CommunityMember;
 import com.example.crew.entity.CommunityRole;
 import com.jayway.jsonpath.JsonPath;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 /** Tests communities, invites and members with an owner, an admin, a member and an outsider. */
 class CommunityIntegrationTest extends CommunityTestBase {
-
-    // ---- Who may do what: every row is one endpoint, tried by every role ----
-
-    @ParameterizedTest(name = "{0} {1}")
-    @CsvSource(delimiter = '|', textBlock = """
-            GET    | /api/communities/{id}                    |                   | 200 | 200 | 200 | 403
-            GET    | /api/communities/{id}/members            |                   | 200 | 200 | 200 | 403
-            DELETE | /api/communities/{id}                    |                   | 204 | 403 | 403 | 403
-            PATCH  | /api/communities/{id}/members/{target}   | {"role":"ADMIN"}  | 200 | 403 | 403 | 403
-            DELETE | /api/communities/{id}/members/{target}   |                   | 204 | 204 | 403 | 403
-            DELETE | /api/communities/{id}/members/{admin}    |                   | 204 | 403 | 403 | 403
-            DELETE | /api/communities/{id}/members/{owner}    |                   | 403 | 403 | 403 | 403
-            DELETE | /api/communities/{id}/members/me         |                   | 403 | 204 | 204 | 403
-            POST   | /api/communities/{id}/invite-code        |                   | 200 | 200 | 403 | 403
-            GET    | /api/invites/invite-1                    |                   | 200 | 200 | 200 | 200
-            POST   | /api/invites/invite-1/join               |                   | 409 | 409 | 409 | 201
-            """)
-    void checksEveryRole(String method, String path, String body, int asOwner, int asAdmin, int asMember,
-            int asOutsider) throws Exception {
-        checkRoles(method, path, body, asOwner, asAdmin, asMember, asOutsider);
-    }
 
     // ---- Communities ----
 
@@ -122,6 +104,22 @@ class CommunityIntegrationTest extends CommunityTestBase {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("This invite link is not valid"));
         send("POST", "/api/invites/" + newCode + "/join", null, outsider).andExpect(status().isCreated());
+    }
+
+    @Test
+    void doubleClickOnJoinCreatesOneMembership() throws Exception {
+        CountDownLatch start = new CountDownLatch(1);
+        Callable<Integer> click = () -> {
+            start.await();
+            return send("POST", "/api/invites/invite-1/join", null, outsider).andReturn().getResponse().getStatus();
+        };
+        try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
+            var first = threads.submit(click);
+            var second = threads.submit(click);
+            start.countDown();
+            assertThat(List.of(first.get(), second.get())).containsExactlyInAnyOrder(201, 409);
+        }
+        assertThat(members.countByCommunityId(community.getId())).isEqualTo(5);
     }
 
     // ---- Members ----

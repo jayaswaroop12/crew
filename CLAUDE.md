@@ -60,6 +60,8 @@ Windows 64-bit. Use PowerShell commands and Windows paths. Prefer winget.
 - Accurate OpenAPI docs at `/swagger-ui`.
 - Unit and MockMvc integration tests, especially a role-based suite (every endpoint tested as owner, admin,
   member, outsider). At least 70% coverage on services and security.
+- Every new endpoint needs a row in `RoleAccessTest` and in `docs/access-matrix.md`. Before a commit, run
+  `.\run-backend.ps1 verify` (all tests plus the 70% rule).
 ### Frontend
 - Responsive, consistent design system, accessible (labels, contrast, keyboard). Loading, empty and error
   states on every page. Form validation with clear messages.
