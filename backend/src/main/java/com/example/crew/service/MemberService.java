@@ -31,13 +31,13 @@ public class MemberService {
         this.activity = activity;
     }
 
-    /** Lists the owner first, then admins, then members. */
+    /** Lists the owner first, then admins, then members. Only the owner and admins receive the emails. */
     @Transactional(readOnly = true)
     public List<MemberResponse> list(Long communityId, Long userId) {
-        access.requireMember(communityId, userId);
+        boolean showEmails = access.requireMember(communityId, userId).getRole() != CommunityRole.MEMBER;
         return members.findByCommunityId(communityId).stream()
                 .sorted(Comparator.comparing(CommunityMember::getRole).thenComparing(CommunityMember::getJoinedAt))
-                .map(MemberResponse::from)
+                .map(member -> MemberResponse.from(member, showEmails))
                 .toList();
     }
 
@@ -58,7 +58,7 @@ public class MemberService {
             activity.record(owner.getCommunity(), owner.getUser(),
                     newRole == CommunityRole.ADMIN ? "made " + name + " an admin" : "made " + name + " a member");
         }
-        return MemberResponse.from(target);
+        return MemberResponse.from(target, true);
     }
 
     /** The owner can remove anyone else. An admin can remove only normal members. */

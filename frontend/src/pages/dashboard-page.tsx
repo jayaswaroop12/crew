@@ -5,12 +5,11 @@ import { Link } from 'react-router'
 import { useAuth } from '@/auth/auth-context'
 import { CommunityActions } from '@/components/community-actions'
 import { CommunityGrid } from '@/components/community-grid'
-import { DateBadge } from '@/components/date-badge'
 import { EmptyState, ErrorCard, LoadingCards } from '@/components/page-states'
-import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { UpcomingEventItem } from '@/components/upcoming-event-item'
 import { crewApi, keys, type UpcomingEvent } from '@/lib/crew-api'
-import { formatTime, rsvpNames } from '@/lib/format'
 
 export function DashboardPage() {
   const { user } = useAuth()
@@ -97,23 +96,13 @@ function NextUp({ events }: { events: UpcomingEvent[] }) {
       {events.length === 0 && <p className="text-sm text-muted-foreground">No upcoming events yet.</p>}
       <ul className="grid gap-4">
         {events.slice(0, SHOWN).map((event) => (
-          <li key={event.id} className="flex items-start gap-3">
-            <DateBadge date={event.eventDate} />
-            <div className="grid min-w-0 justify-items-start gap-0.5">
-              <h3 className="text-sm wrap-anywhere">{event.title}</h3>
-              <p className="text-small wrap-anywhere text-muted-foreground">
-                {formatTime(event.eventDate)},{' '}
-                <Link to={`/communities/${event.communityId}`} className="text-accent-foreground underline">
-                  {event.communityName}
-                </Link>
-              </p>
-              <Badge className="mt-1">{event.myRsvp ? rsvpNames[event.myRsvp] : 'Not answered'}</Badge>
-            </div>
-          </li>
+          <UpcomingEventItem key={event.id} event={event} />
         ))}
       </ul>
       {events.length > SHOWN && (
-        <p className="text-small text-muted-foreground">And {events.length - SHOWN} more later.</p>
+        <Button asChild variant="link" size="inline" className="justify-self-start">
+          <Link to="/events">See all {events.length} events</Link>
+        </Button>
       )}
     </Card>
   )

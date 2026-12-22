@@ -1,19 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Lock } from 'lucide-react'
+import { Lock, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/auth-context'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { CopyInviteButton } from '@/components/copy-invite-button'
 import { ErrorCard, LoadingCards } from '@/components/page-states'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Dialog } from '@/components/ui/dialog'
 import { Select } from '@/components/ui/select'
 import { Table, TableCell, TableHead } from '@/components/ui/table'
-import { crewApi, keys, type Member, type Role } from '@/lib/crew-api'
+import { crewApi, keys, type Community, type Member, type Role } from '@/lib/crew-api'
 import { formatDate, roleNames } from '@/lib/format'
 import { useCommunity } from '@/lib/use-community'
 
@@ -38,7 +38,12 @@ export function MembersPage() {
           <p className="wrap-anywhere text-muted-foreground">{community.name}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          {community.inviteCode && <CopyInviteButton code={community.inviteCode} label="Copy invite link" />}
+          {community.inviteCode && (
+            <>
+              <CopyInviteButton code={community.inviteCode} label="Copy invite link" />
+              <NewInviteLinkButton />
+            </>
+          )}
           <Button asChild variant="outline">
             <Link to={`/communities/${community.id}`}>Back to community</Link>
           </Button>
@@ -63,6 +68,82 @@ export function MembersPage() {
           </Card>
         ))}
       </div>
+      <LeaveOrDelete />
+    </div>
+  )
+}
+
+function NewInviteLinkButton() {
+  const { id } = useCommunity()
+  const queryClient = useQueryClient()
+  const [asking, setAsking] = useState(false)
+  const renew = useMutation({
+    mutationFn: () => crewApi.newInviteCode(id),
+    onSuccess: ({ inviteCode }) => {
+      setAsking(false)
+      toast.success('New invite link created')
+      queryClient.setQueryData<Community>(keys.community(id), (old) => old && { ...old, inviteCode })
+      void queryClient.invalidateQueries({ queryKey: keys.activity(id) })
+    },
+    onError: (error) => toast.error(error.message),
+  })
+  return (
+    <>
+      <Button variant="outline" onClick={() => setAsking(true)}>
+        <RefreshCw aria-hidden="true" />
+        New invite link
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        title="Create a new invite link?"
+        description="The old link stops working at once. People who are already members stay."
+        confirmLabel="Create new link"
+        onConfirm={() => renew.mutate()}
+        pending={renew.isPending}
+      />
+    </>
+  )
+}
+
+/** The owner can only delete the community; everyone else can only leave it. */
+function LeaveOrDelete() {
+  const { id, name, myRole } = useCommunity()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const [asking, setAsking] = useState(false)
+  const isOwner = myRole === 'OWNER'
+  const action = isOwner ? 'Delete community' : 'Leave community'
+  const goAway = useMutation({
+    mutationFn: () => (isOwner ? crewApi.deleteCommunity(id) : crewApi.leave(id)),
+    onSuccess: () => {
+      toast.success(isOwner ? `${name} was deleted` : `You left ${name}`)
+      void navigate('/dashboard', { replace: true })
+      for (const queryKey of [keys.community(id), keys.communities, keys.myEvents]) {
+        queryClient.removeQueries({ queryKey })
+      }
+    },
+    onError: (error) => toast.error(error.message),
+  })
+  return (
+    <div className="flex justify-end">
+      <Button variant="outline" className="text-destructive" onClick={() => setAsking(true)}>
+        {action}
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        title={isOwner ? `Delete ${name}?` : `Leave ${name}?`}
+        description={
+          isOwner
+            ? 'All its members, events and activity are deleted for good. This cannot be undone.'
+            : 'You lose access at once, and your answers to upcoming events are deleted. You need an invite link to come back.'
+        }
+        confirmLabel={action}
+        onConfirm={() => goAway.mutate()}
+        pending={goAway.isPending}
+        danger
+      />
     </div>
   )
 }
@@ -104,6 +185,7 @@ function MembersTable({ members }: { members: Member[] }) {
         <thead>
           <tr>
             <TableHead>Member</TableHead>
+            {myRole !== 'MEMBER' && <TableHead>Email</TableHead>}
             <TableHead>Role</TableHead>
             <TableHead>Joined</TableHead>
             {myRole !== 'MEMBER' && <TableHead>Actions</TableHead>}
@@ -121,6 +203,9 @@ function MembersTable({ members }: { members: Member[] }) {
                   </span>
                 </span>
               </TableCell>
+              {myRole !== 'MEMBER' && (
+                <TableCell className="wrap-anywhere text-muted-foreground">{member.email}</TableCell>
+              )}
               <TableCell>
                 {myRole === 'OWNER' && member.role !== 'OWNER' ? (
                   <Select<Role>
@@ -159,25 +244,16 @@ function MembersTable({ members }: { members: Member[] }) {
           ))}
         </tbody>
       </Table>
-      <Dialog
+      <ConfirmDialog
         open={toRemove !== null}
-        onOpenChange={() => setToRemove(null)}
+        onClose={() => setToRemove(null)}
         title={`Remove ${toRemove?.name ?? 'member'}?`}
-        description="They lose access at once, and their answers to upcoming events are deleted. They could join again if they still have the invite link."
-      >
-        <div className="flex flex-wrap justify-end gap-3">
-          <Button variant="outline" onClick={() => setToRemove(null)}>
-            Cancel
-          </Button>
-          <Button
-            className="bg-destructive hover:bg-destructive/90"
-            disabled={remove.isPending}
-            onClick={() => toRemove && remove.mutate(toRemove)}
-          >
-            {remove.isPending ? 'Removing...' : 'Remove member'}
-          </Button>
-        </div>
-      </Dialog>
+        description="They lose access at once, and their answers to upcoming events are deleted. Then create a new invite link, or they could join again with the old one."
+        confirmLabel="Remove member"
+        onConfirm={() => toRemove && remove.mutate(toRemove)}
+        pending={remove.isPending}
+        danger
+      />
     </>
   )
 }

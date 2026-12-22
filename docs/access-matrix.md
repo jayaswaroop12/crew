@@ -62,4 +62,4 @@ fails if an answer is different or if an endpoint is missing from its table.
 - A community that does not exist gives an outsider the same `403` as a real one.
 - An owner or admin of one community has no rights in another.
 - Role changes work immediately, even for users who already have an access token.
-- Only the owner and admins see the invite code.
+- Only the owner and admins see the invite code and the email addresses of members.

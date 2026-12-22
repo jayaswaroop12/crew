@@ -170,12 +170,20 @@ Content is centered, max width 1200px, with 32px vertical padding.
    Decided on 22 Dec: only the Owner and Admins see the Email column and the invite link. This page also has "New
    invite link" (Owner, Admin), "Leave community" (Admin, Member) and "Delete community" (Owner), each with a
    confirmation.
-5. **Event details (`/communities/:id/events/:eventId`)**: left card with the community tag, title, creator, date and time, venue,
-   budget, description, and "Your RSVP" pills. Edit and Delete buttons only for Owner and Admin. Right card
-   "Attendees" listing avatar, name and RSVP
+5. **Event details (`/communities/:id/events/:eventId`)**: left card with the community tag, title, creator, date
+   and time, venue, budget, description, and "Your RSVP" pills. Edit and Delete buttons only for Owner and Admin;
+   Delete asks for confirmation. Right card "Attendees" listing avatar, name and RSVP tag, grouped as Going, Maybe
+   and Can't go, with counts. RSVP pills are switched off once the event has started.
+6. **Create or edit event (`/communities/:id/events/new` and `/communities/:id/events/:eventId/edit`)**: Owner and
+   Admin only; Members are sent back. One centered white card. Fields: Title, Description (optional), Venue, Date,
+   Time, Budget in rupees (optional). Main button "Create event" or "Save changes", next to "Cancel".
+7. **Events (`/events`, top menu)**: upcoming events from all my communities, with date badge, community name and the
+   user's RSVP tag.
 
-**MISSING:** the pasted design stopped at this point. Still needed from the user: the end of screen 5, Create/edit
-event, Polls, Expenses and balances, Notifications. Do not invent or build these; ask for the text first.
+(The Attendees groups and screens 6 and 7 were written by Claude and approved by the user on 22 Dec.)
+
+**MISSING:** Polls, Expenses and balances, Notifications. Do not invent or build these; ask for the text first, or
+write a description and get it approved.
 
 ## Plan
 **Week 1**

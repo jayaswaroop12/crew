@@ -13,6 +13,7 @@ import com.example.crew.entity.ActivityLog;
 import com.example.crew.entity.Community;
 import com.example.crew.entity.CommunityMember;
 import com.example.crew.entity.CommunityRole;
+import com.example.crew.entity.User;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -125,11 +126,16 @@ class CommunityIntegrationTest extends CommunityTestBase {
     // ---- Members ----
 
     @Test
-    void listsMembersByRoleWithoutEmails() throws Exception {
+    void listsMembersByRoleAndHidesEmailsFromNormalMembers() throws Exception {
         send("GET", fill("/api/communities/{id}/members"), null, member)
                 .andExpect(jsonPath("$", hasSize(4)))
                 .andExpect(jsonPath("$[*].role", contains("OWNER", "ADMIN", "MEMBER", "MEMBER")))
                 .andExpect(content().string(not(containsString("@"))));
+        for (User allowed : List.of(owner, admin)) {
+            send("GET", fill("/api/communities/{id}/members"), null, allowed)
+                    .andExpect(jsonPath("$[*].email", contains(owner.getEmail(), admin.getEmail(), member.getEmail(),
+                            target.getEmail())));
+        }
     }
 
     @Test

@@ -1,0 +1,62 @@
+import { render } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { Role } from '@/lib/crew-api'
+import { asha, fakeBackend } from '@/test/fake-backend'
+
+export const soon = '2099-01-10T03:30:00Z'
+export const trek = {
+  id: 9,
+  title: 'Sunrise trek',
+  description: 'Bring water',
+  venue: 'Hill',
+  eventDate: soon,
+  budget: 1500,
+  createdBy: 'Olga Owner',
+  rsvpCounts: { going: 1, maybe: 0, notGoing: 0 },
+  myRsvp: null,
+}
+export const people = [
+  { userId: 2, name: 'Olga Owner', email: 'olga@example.com', role: 'OWNER', joinedAt: soon },
+  { userId: 3, name: 'Adam Admin', email: 'adam@example.com', role: 'ADMIN', joinedAt: soon },
+  { userId: 4, name: 'Mina Member', email: 'mina@example.com', role: 'MEMBER', joinedAt: soon },
+]
+
+/** A backend with one community, "Trekkers", in which the logged-in user has the given role. */
+export function backendAs(role: Role, extra: Parameters<typeof fakeBackend>[0] = {}) {
+  const community = {
+    id: 7,
+    name: 'Trekkers',
+    myRole: role,
+    memberCount: 3,
+    ...(role !== 'MEMBER' && { inviteCode: 'abc123' }), // the real backend also hides it from members
+  }
+  return fakeBackend({
+    'POST /api/auth/refresh': () => ({ body: { accessToken: 't' } }),
+    'GET /api/me': () => ({ body: asha }),
+    'GET /api/me/events': () => ({
+      body: [{ ...trek, communityId: 7, communityName: 'Trekkers', myRsvp: 'MAYBE' }],
+    }),
+    'GET /api/communities': () => ({ body: [community] }),
+    'GET /api/communities/7': () => ({ body: community }),
+    'GET /api/communities/7/members': () => ({
+      body: role === 'MEMBER' ? people.map((person) => ({ ...person, email: undefined })) : people,
+    }),
+    'GET /api/communities/7/events/9': () => ({ body: trek }),
+    'GET /api/communities/7/events/9/rsvps': () => ({ body: [{ userId: 3, name: 'Adam Admin', status: 'GOING' }] }),
+    'GET /api/communities/7/events': () => ({
+      body: [{ ...trek, id: 8, title: 'Old trek', eventDate: '2020-01-01T00:00:00Z' }, trek],
+    }),
+    'GET /api/communities/7/activity': () => ({
+      body: { items: [{ id: 1, userName: 'Mina Member', action: 'joined the community', createdAt: soon }] },
+    }),
+    ...extra,
+  })
+}
+
+/** Opens the whole app at an address. Call vi.resetModules() before each test, so that no login is left over. */
+export async function openApp(path: string) {
+  window.history.replaceState(null, '', path)
+  const { default: App } = await import('../App')
+  render(<App />)
+  return userEvent.setup()
+}

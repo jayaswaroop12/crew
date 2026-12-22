@@ -10,7 +10,7 @@ export function Table({ label, ...props }: ComponentProps<'table'> & { label: st
       tabIndex={0}
       className="overflow-x-auto rounded-card border bg-card shadow-card"
     >
-      <table className="w-full min-w-[560px] text-left text-sm" {...props} />
+      <table className="w-full min-w-[640px] text-left text-sm" {...props} />
     </div>
   )
 }

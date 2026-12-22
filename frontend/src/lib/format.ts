@@ -22,6 +22,9 @@ export const formatTime = (iso: string) => time.format(new Date(iso))
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso))
 export const formatMoney = (amount: number) => rupees.format(amount)
 
+/** An event that has started can no longer be answered. */
+export const hasStarted = (iso: string) => new Date(iso) <= new Date()
+
 /** plural(1, 'member') is "1 member"; plural(3, 'member') is "3 members". */
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 

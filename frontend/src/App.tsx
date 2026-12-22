@@ -11,6 +11,9 @@ import { CommunitiesPage } from '@/pages/communities-page'
 import { CommunityLayout } from '@/pages/community-layout'
 import { CommunityPage } from '@/pages/community-page'
 import { DashboardPage } from '@/pages/dashboard-page'
+import { EventDetailsPage } from '@/pages/event-details-page'
+import { EventFormPage } from '@/pages/event-form-page'
+import { EventsPage } from '@/pages/events-page'
 import { JoinPage } from '@/pages/join-page'
 import { MembersPage } from '@/pages/members-page'
 import { NotFoundPage } from '@/pages/not-found-page'
@@ -36,10 +39,12 @@ function App() {
               <Route path="/communities/:id" element={<CommunityLayout />}>
                 <Route index element={<CommunityPage />} />
                 <Route path="members" element={<MembersPage />} />
-                <Route path="events/new" element={<ComingSoonPage title="New event" />} />
+                <Route path="events/new" element={<EventFormPage mode="create" />} />
+                <Route path="events/:eventId" element={<EventDetailsPage />} />
+                <Route path="events/:eventId/edit" element={<EventFormPage mode="edit" />} />
               </Route>
               <Route path="/join/:code" element={<JoinPage />} />
-              <Route path="/events" element={<ComingSoonPage title="Events" />} />
+              <Route path="/events" element={<EventsPage />} />
               <Route path="/polls" element={<ComingSoonPage title="Polls" />} />
               <Route path="/expenses" element={<ComingSoonPage title="Expenses" />} />
               <Route path="/notifications" element={<ComingSoonPage title="Notifications" />} />

@@ -1,62 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Role } from '@/lib/crew-api'
 import { readInviteCode } from '@/lib/invite'
-import { asha, fakeBackend } from '@/test/fake-backend'
-
-const soon = '2099-01-10T03:30:00Z'
-const trek = {
-  id: 9,
-  title: 'Sunrise trek',
-  venue: 'Hill',
-  eventDate: soon,
-  budget: 1500,
-  rsvpCounts: { going: 1, maybe: 0, notGoing: 0 },
-  myRsvp: null,
-}
-const people = [
-  { userId: 2, name: 'Olga Owner', role: 'OWNER', joinedAt: soon },
-  { userId: 3, name: 'Adam Admin', role: 'ADMIN', joinedAt: soon },
-  { userId: 4, name: 'Mina Member', role: 'MEMBER', joinedAt: soon },
-]
-
-/** A backend with one community, "Trekkers", in which the logged-in user has the given role. */
-function backendAs(role: Role, extra: Parameters<typeof fakeBackend>[0] = {}) {
-  const community = {
-    id: 7,
-    name: 'Trekkers',
-    myRole: role,
-    memberCount: 3,
-    ...(role !== 'MEMBER' && { inviteCode: 'abc123' }), // the real backend also hides it from members
-  }
-  return fakeBackend({
-    'POST /api/auth/refresh': () => ({ body: { accessToken: 't' } }),
-    'GET /api/me': () => ({ body: asha }),
-    'GET /api/me/events': () => ({
-      body: [{ ...trek, communityId: 7, communityName: 'Trekkers', myRsvp: 'MAYBE' }],
-    }),
-    'GET /api/communities': () => ({ body: [community] }),
-    'GET /api/communities/7': () => ({ body: community }),
-    'GET /api/communities/7/members': () => ({ body: people }),
-    'GET /api/communities/7/events': () => ({
-      body: [{ ...trek, id: 8, title: 'Old trek', eventDate: '2020-01-01T00:00:00Z' }, trek],
-    }),
-    'GET /api/communities/7/activity': () => ({
-      body: { items: [{ id: 1, userName: 'Mina Member', action: 'joined the community', createdAt: soon }] },
-    }),
-    ...extra,
-  })
-}
+import { backendAs, openApp as open, people, trek } from '@/test/crew-backend'
 
 beforeEach(() => vi.resetModules())
-
-async function open(path: string) {
-  window.history.replaceState(null, '', path)
-  const { default: App } = await import('../App')
-  render(<App />)
-  return userEvent.setup()
-}
 
 describe('Dashboard', () => {
   it('shows my communities and upcoming events', async () => {
@@ -173,7 +120,47 @@ describe('Members page', () => {
     await open('/communities/7/members')
     expect(await screen.findByText('Adam Admin')).toBeVisible()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Remove|Copy invite/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Remove|invite link|Delete/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Email' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Members page extras', () => {
+  it('shows emails to an admin', async () => {
+    backendAs('ADMIN')
+    await open('/communities/7/members')
+    expect(await screen.findByText('mina@example.com')).toBeVisible()
+  })
+
+  it('replaces the invite link after confirming', async () => {
+    const backend = backendAs('ADMIN', {
+      'POST /api/communities/7/invite-code': () => ({ body: { inviteCode: 'new456' } }),
+    })
+    const user = await open('/communities/7/members')
+    await user.click(await screen.findByRole('button', { name: 'New invite link' }))
+    expect(backend.count('POST /api/communities/7/invite-code')).toBe(0)
+    await user.click(await screen.findByRole('button', { name: 'Create new link' }))
+    expect(await screen.findByText('New invite link created')).toBeInTheDocument()
+  })
+
+  it('lets a member leave, and returns to the dashboard', async () => {
+    const backend = backendAs('MEMBER', { 'DELETE /api/communities/7/members/me': () => ({ status: 204 }) })
+    const user = await open('/communities/7/members')
+    expect(screen.queryByRole('button', { name: 'Delete community' })).not.toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Leave community' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Leave community' }))
+    expect(await screen.findByRole('heading', { name: /Welcome back/ })).toBeVisible()
+    expect(backend.count('DELETE /api/communities/7/members/me')).toBe(1)
+  })
+
+  it('lets only the owner delete, and the owner cannot leave', async () => {
+    const backend = backendAs('OWNER', { 'DELETE /api/communities/7': () => ({ status: 204 }) })
+    const user = await open('/communities/7/members')
+    await user.click(await screen.findByRole('button', { name: 'Delete community' }))
+    expect(screen.queryByRole('button', { name: 'Leave community' })).not.toBeInTheDocument()
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete community' }))
+    expect(await screen.findByRole('heading', { name: /Welcome back/ })).toBeVisible()
+    expect(backend.count('DELETE /api/communities/7')).toBe(1)
   })
 })
 
