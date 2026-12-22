@@ -20,6 +20,13 @@ if (Test-Path $envFile) {
     [IO.File]::WriteAllText($envFile, $text)
 }
 
+# Add a random key for signing login tokens, if there is none yet
+if (-not (Select-String -Path $envFile -Pattern '^JWT_SECRET=' -Quiet)) {
+    $key = New-Object byte[] 48
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($key)
+    [IO.File]::AppendAllText($envFile, "JWT_SECRET=$([Convert]::ToBase64String($key))`n")
+}
+
 if (-not $appPassword) { Write-Host 'DB_PASSWORD is missing in .env' -ForegroundColor Red; exit 1 }
 
 # reset-postgres-password.ps1 sets PGPASSWORD, and then psql does not ask
