@@ -1,1 +1,86 @@
-/* Styles are added after the UI design is approved. */
+@import 'tailwindcss';
+
+/* "Sunset Citrus" design tokens. The names follow shadcn/ui; each one becomes a Tailwind class,
+   for example --color-primary gives bg-primary and text-primary. */
+@theme {
+  --color-background: #fff8f1;
+  --color-foreground: #2b1b3d;
+  --color-card: #ffffff;
+  --color-card-foreground: #2b1b3d;
+  --color-muted-foreground: #6b5b73;
+  --color-border: #f1dfd0;
+  --color-input: #9a8aa3; /* input and outline-button borders */
+  --color-ring: #2b1b3d;
+
+  --color-primary: #d63a1f;
+  --color-primary-hover: #b82f17;
+  --color-primary-foreground: #ffffff;
+  --color-accent: #ffe7dd;
+  --color-accent-foreground: #9a2410; /* also text links: #d63a1f is too light on the page background */
+
+  --color-hero-from: #2b1b3d;
+  --color-hero-to: #5b2a6e;
+  --color-hero-muted: #e9ddf2;
+
+  --color-track: #f6e6d8;
+  --color-table-head: #fff1e6;
+  --color-success: #0f7a4a;
+  --color-destructive: #b42318;
+
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Poppins', 'Inter', system-ui, sans-serif;
+
+  --text-title: 30px;
+  --text-title--line-height: 1.25;
+  --text-section: 18px;
+  --text-section--line-height: 1.4;
+  --text-body: 15px;
+  --text-body--line-height: 1.55;
+  --text-small: 13px;
+  --text-small--line-height: 1.5;
+
+  --radius-control: 8px;
+  --radius-card: 14px;
+  --radius-pill: 18px;
+  --radius-hero: 20px;
+
+  --shadow-card: 0 1px 3px rgba(43, 27, 61, 0.12);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  body {
+    min-width: 360px;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+  }
+  /* One clear focus ring for keyboard users, everywhere. */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+@utility bg-hero {
+  background-image: linear-gradient(135deg, var(--color-hero-from), var(--color-hero-to));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

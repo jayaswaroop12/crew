@@ -117,6 +117,7 @@ Colors
 - text #2B1B3D, muted text #6B5B73
 - accent (primary buttons, active states) #D63A1F with white text
 - accent soft #FFE7DD with text #9A2410 (tags, active nav item, date badge, avatars)
+- text links #9A2410 (#D63A1F on the page background is only 4.45:1, below the 4.5:1 rule)
 - hero banner gradient 135deg #2B1B3D to #5B2A6E, white text, muted text #E9DDF2
 - progress track #F6E6D8, success #0F7A4A, danger #B42318
 - outline/ghost border #9A8AA3, table header background #FFF1E6
