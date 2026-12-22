@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.crew.config.JwtConfig;
 import com.example.crew.config.SecurityConfig;
 import com.example.crew.dto.HealthResponse;
+import com.example.crew.security.ErrorResponseWriter;
 import com.example.crew.security.RestAuthenticationEntryPoint;
 import com.example.crew.service.HealthService;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** Sends fake HTTP requests to the controller without starting a real server. */
 @WebMvcTest(HealthController.class)
-@Import({SecurityConfig.class, JwtConfig.class, RestAuthenticationEntryPoint.class})
+@Import({SecurityConfig.class, JwtConfig.class, RestAuthenticationEntryPoint.class,
+        ErrorResponseWriter.class})
 class HealthControllerTest {
 
     @Autowired

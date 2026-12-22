@@ -1,7 +1,6 @@
 package com.example.crew.service;
 
 import com.example.crew.dto.LoginRequest;
-import com.example.crew.dto.LoginResponse;
 import com.example.crew.dto.RegisterRequest;
 import com.example.crew.dto.UserResponse;
 import com.example.crew.entity.User;
@@ -26,12 +25,15 @@ public class AuthService {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
+    private final RefreshTokenService refreshTokenService;
     private final String dummyHash;
 
-    public AuthService(UserRepository users, PasswordEncoder passwordEncoder, TokenService tokenService) {
+    public AuthService(UserRepository users, PasswordEncoder passwordEncoder, TokenService tokenService,
+            RefreshTokenService refreshTokenService) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
+        this.refreshTokenService = refreshTokenService;
         this.dummyHash = passwordEncoder.encode("not-a-real-password");
     }
 
@@ -58,8 +60,8 @@ public class AuthService {
         }
     }
 
-    /** Checks email and password and returns an access token. */
-    public LoginResponse login(LoginRequest request) {
+    /** Checks email and password and returns an access token and a refresh token. */
+    public IssuedTokens login(LoginRequest request) {
         Optional<User> user = users.findByEmail(normalize(request.email()));
         // Compare with a dummy hash when the email is unknown, so both cases take the same time
         String hash = user.map(User::getPasswordHash).orElse(dummyHash);
@@ -67,7 +69,18 @@ public class AuthService {
         if (user.isEmpty() || !passwordMatches) {
             throw new InvalidCredentialsException("Invalid email or password");
         }
-        return tokenService.createAccessToken(user.get());
+        return new IssuedTokens(tokenService.createAccessToken(user.get()), refreshTokenService.create(user.get()));
+    }
+
+    /** Swaps a refresh token for a new pair of tokens. */
+    public IssuedTokens refresh(String refreshToken) {
+        RefreshTokenService.Rotation rotation = refreshTokenService.rotate(refreshToken);
+        return new IssuedTokens(tokenService.createAccessToken(rotation.user()), rotation.newToken());
+    }
+
+    /** Cancels the refresh token. Doing it twice is harmless. */
+    public void logout(String refreshToken) {
+        refreshTokenService.revoke(refreshToken);
     }
 
     private static String normalize(String email) {

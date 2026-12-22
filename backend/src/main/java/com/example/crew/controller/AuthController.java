@@ -4,24 +4,31 @@ import com.example.crew.dto.LoginRequest;
 import com.example.crew.dto.LoginResponse;
 import com.example.crew.dto.RegisterRequest;
 import com.example.crew.dto.UserResponse;
+import com.example.crew.security.RefreshCookieFactory;
 import com.example.crew.service.AuthService;
+import com.example.crew.service.IssuedTokens;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Public endpoints for creating an account and logging in. */
+/** Public endpoints for creating an account, logging in, staying logged in and logging out. */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthService authService;
+    private final RefreshCookieFactory refreshCookies;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, RefreshCookieFactory refreshCookies) {
         this.authService = authService;
+        this.refreshCookies = refreshCookies;
     }
 
     @PostMapping("/register")
@@ -31,7 +38,30 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+        return withCookie(authService.login(request));
+    }
+
+    /** Gives new tokens. The browser sends the refresh cookie by itself. */
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refresh(
+            @CookieValue(name = RefreshCookieFactory.NAME, required = false) String refreshToken) {
+        return withCookie(authService.refresh(refreshToken));
+    }
+
+    /** Cancels the refresh token and deletes the cookie. 204 means "done, nothing to show". */
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @CookieValue(name = RefreshCookieFactory.NAME, required = false) String refreshToken) {
+        authService.logout(refreshToken);
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, refreshCookies.delete().toString())
+                .build();
+    }
+
+    private ResponseEntity<LoginResponse> withCookie(IssuedTokens tokens) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshCookies.create(tokens.refreshToken()).toString())
+                .body(tokens.response());
     }
 }

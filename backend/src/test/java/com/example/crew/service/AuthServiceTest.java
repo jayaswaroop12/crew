@@ -26,12 +26,13 @@ class AuthServiceTest {
     private final UserRepository users = mock(UserRepository.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
     private final TokenService tokenService = mock(TokenService.class);
+    private final RefreshTokenService refreshTokenService = mock(RefreshTokenService.class);
     private AuthService authService;
 
     @BeforeEach
     void setUp() {
         when(passwordEncoder.encode(any())).thenReturn("dummy-hash");
-        authService = new AuthService(users, passwordEncoder, tokenService);
+        authService = new AuthService(users, passwordEncoder, tokenService, refreshTokenService);
     }
 
     @Test
@@ -62,6 +63,6 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.login(new LoginRequest("nobody@example.com", "password1")))
                 .isInstanceOf(InvalidCredentialsException.class);
         verify(passwordEncoder).matches(eq("password1"), eq("dummy-hash"));
-        verifyNoInteractions(tokenService);
+        verifyNoInteractions(tokenService, refreshTokenService);
     }
 }
