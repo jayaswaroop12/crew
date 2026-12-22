@@ -1,0 +1,90 @@
+# Crew
+
+A secure website where groups of friends create communities, plan events and say who is coming.
+
+Internship project: *Secure Full Stack Development of a Community and Event Management Application with JWT
+Authentication and Role-Based Access Control*.
+
+## Features
+
+| Feature | State |
+|---|---|
+| Register, log in, stay logged in, log out | Done |
+| Communities with an invite link and Owner, Admin and Member roles | Done |
+| Events, answers (Going, Maybe, Can't go) and an activity feed | Done |
+| Polls, shared expenses, notifications | Planned |
+| Email verification and password reset | Planned |
+
+## Technology
+
+- **Backend:** Java 25, Spring Boot 4, Spring Security, JPA/Hibernate, Flyway, PostgreSQL 18
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, shadcn/ui, TanStack Query
+- **Tests:** JUnit 5, MockMvc and Testcontainers for the backend; Vitest and Testing Library for the frontend
+
+## Set up (once, on Windows)
+
+You need Java 25 (Eclipse Temurin), PostgreSQL 18 and Node.js 24. The backend tests also need Docker Desktop.
+Run these commands in PowerShell, in the project folder.
+
+1. Create the database and the `.env` file with your own random secrets. It asks for your `postgres` password.
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\setup-db.ps1
+   ```
+
+2. Download the frontend libraries.
+
+   ```powershell
+   npm --prefix frontend install
+   ```
+
+## Run
+
+Use one terminal for each command, and keep both open.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run-backend.ps1
+```
+
+```powershell
+npm --prefix frontend run dev
+```
+
+| Address | What it is |
+|---|---|
+| http://localhost:5173 | The website |
+| http://localhost:8081/swagger-ui | All API endpoints, ready to try |
+| http://localhost:8081/api/health | Shows whether the server and the database work |
+
+To watch the database change while you use the website, run `scripts\watch-data.ps1`. It only reads.
+
+## Test
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run-backend.ps1 verify
+```
+
+```powershell
+npm --prefix frontend test
+```
+
+`verify` runs all backend tests in a temporary database. It fails if less than 70% of the service and security
+code is tested, or if an endpoint is missing from the role tests.
+
+## Folders
+
+| Folder | What is inside |
+|---|---|
+| `backend` | The server: controllers, services, repositories, security and database migrations |
+| `frontend` | The website ([more about it](frontend/README.md)) |
+| `docs` | [Access matrix](docs/access-matrix.md), [ER diagram](docs/er-diagram.md) and the Month 1 documents |
+| `scripts` | Database setup and the live data viewer |
+
+## Security in short
+
+- Passwords are stored only as BCrypt hashes.
+- The access token lasts 15 minutes and stays in the browser's memory. The refresh token lasts 7 days, works once
+  and is kept in a cookie that JavaScript cannot read.
+- The server checks the login and the role on every request. Hiding a button is only for convenience.
+- Login, registration and token renewal have rate limits.
+- Secrets are in `.env`, which Git ignores. [.env.example](.env.example) shows what it needs.

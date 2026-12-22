@@ -1,26 +1,40 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useState } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { lazy, useState } from 'react'
+import type { ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { AuthProvider } from '@/auth/auth-provider'
 import { GuestOnly, RequireAuth } from '@/auth/route-guards'
+import { PageBoundary } from '@/components/page-boundary'
+import { PageLoading } from '@/components/page-states'
 import { Toaster } from '@/components/ui/toaster'
-import { AuthPage } from '@/pages/auth-page'
 import { ApiError } from '@/lib/api'
-import { ComingSoonPage } from '@/pages/coming-soon-page'
-import { CommunitiesPage } from '@/pages/communities-page'
-import { CommunityLayout } from '@/pages/community-layout'
-import { CommunityPage } from '@/pages/community-page'
-import { DashboardPage } from '@/pages/dashboard-page'
-import { EventDetailsPage } from '@/pages/event-details-page'
-import { EventFormPage } from '@/pages/event-form-page'
-import { EventsPage } from '@/pages/events-page'
-import { JoinPage } from '@/pages/join-page'
-import { MembersPage } from '@/pages/members-page'
-import { NotFoundPage } from '@/pages/not-found-page'
+
+// lazy: the browser downloads a page only when someone opens it, so the first page appears sooner.
+const AuthPage = lazy(() => import('@/pages/auth-page').then((file) => ({ default: file.AuthPage })))
+const ComingSoonPage = lazy(() => import('@/pages/coming-soon-page').then((file) => ({ default: file.ComingSoonPage })))
+const CommunitiesPage = lazy(() => import('@/pages/communities-page').then((file) => ({ default: file.CommunitiesPage })))
+const CommunityLayout = lazy(() => import('@/pages/community-layout').then((file) => ({ default: file.CommunityLayout })))
+const CommunityPage = lazy(() => import('@/pages/community-page').then((file) => ({ default: file.CommunityPage })))
+const DashboardPage = lazy(() => import('@/pages/dashboard-page').then((file) => ({ default: file.DashboardPage })))
+const EventDetailsPage = lazy(() => import('@/pages/event-details-page').then((file) => ({ default: file.EventDetailsPage })))
+const EventFormPage = lazy(() => import('@/pages/event-form-page').then((file) => ({ default: file.EventFormPage })))
+const EventsPage = lazy(() => import('@/pages/events-page').then((file) => ({ default: file.EventsPage })))
+const JoinPage = lazy(() => import('@/pages/join-page').then((file) => ({ default: file.JoinPage })))
+const MembersPage = lazy(() => import('@/pages/members-page').then((file) => ({ default: file.MembersPage })))
+const NotFoundPage = lazy(() => import('@/pages/not-found-page').then((file) => ({ default: file.NotFoundPage })))
 
 /** Tries once more after a connection or server problem. Asking again does not help with a 403 or 404. */
 const retry = (failures: number, error: Error) =>
   failures < 1 && !(error instanceof ApiError && error.status >= 400 && error.status < 500)
+
+/** For pages without the top bar. AppShell has its own boundary, so that the top bar stays visible. */
+function Pages({ children }: { children: ReactNode }) {
+  return (
+    <PageBoundary resetKey={useLocation().pathname} fallback={<PageLoading />}>
+      {children}
+    </PageBoundary>
+  )
+}
 
 function App() {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry } } }))
@@ -28,29 +42,31 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route element={<GuestOnly />}>
-              <Route path="/auth" element={<AuthPage />} />
-            </Route>
-            <Route element={<RequireAuth />}>
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/community" element={<CommunitiesPage />} />
-              <Route path="/communities/:id" element={<CommunityLayout />}>
-                <Route index element={<CommunityPage />} />
-                <Route path="members" element={<MembersPage />} />
-                <Route path="events/new" element={<EventFormPage mode="create" />} />
-                <Route path="events/:eventId" element={<EventDetailsPage />} />
-                <Route path="events/:eventId/edit" element={<EventFormPage mode="edit" />} />
+          <Pages>
+            <Routes>
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route element={<GuestOnly />}>
+                <Route path="/auth" element={<AuthPage />} />
               </Route>
-              <Route path="/join/:code" element={<JoinPage />} />
-              <Route path="/events" element={<EventsPage />} />
-              <Route path="/polls" element={<ComingSoonPage title="Polls" />} />
-              <Route path="/expenses" element={<ComingSoonPage title="Expenses" />} />
-              <Route path="/notifications" element={<ComingSoonPage title="Notifications" />} />
-            </Route>
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+              <Route element={<RequireAuth />}>
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/community" element={<CommunitiesPage />} />
+                <Route path="/communities/:id" element={<CommunityLayout />}>
+                  <Route index element={<CommunityPage />} />
+                  <Route path="members" element={<MembersPage />} />
+                  <Route path="events/new" element={<EventFormPage mode="create" />} />
+                  <Route path="events/:eventId" element={<EventDetailsPage />} />
+                  <Route path="events/:eventId/edit" element={<EventFormPage mode="edit" />} />
+                </Route>
+                <Route path="/join/:code" element={<JoinPage />} />
+                <Route path="/events" element={<EventsPage />} />
+                <Route path="/polls" element={<ComingSoonPage title="Polls" />} />
+                <Route path="/expenses" element={<ComingSoonPage title="Expenses" />} />
+                <Route path="/notifications" element={<ComingSoonPage title="Notifications" />} />
+              </Route>
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Pages>
         </BrowserRouter>
       </AuthProvider>
       <Toaster />

@@ -39,6 +39,17 @@ describe('Dashboard', () => {
     expect(backend.count('POST /api/communities')).toBe(1)
   })
 
+  it('can be used with the keyboard, and Escape returns to the button that opened the window', async () => {
+    backendAs('OWNER')
+    const user = await open('/dashboard')
+    const button = await screen.findByRole('button', { name: 'Create community' })
+    button.focus()
+    await user.keyboard('{Enter}')
+    expect((await screen.findByRole('dialog')).contains(document.activeElement)).toBe(true)
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(button).toHaveFocus())
+  })
+
   it('joins with a whole invite link and shows a clear error', async () => {
     backendAs('MEMBER', {
       'POST /api/invites/xyz/join': () => ({ status: 409, body: { message: 'You are already a member of this community' } }),

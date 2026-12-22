@@ -4,6 +4,8 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/auth-context'
 import { Logo } from '@/components/logo'
+import { PageBoundary } from '@/components/page-boundary'
+import { LoadingCards } from '@/components/page-states'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import type { User } from '@/lib/api'
@@ -42,6 +44,7 @@ function MenuLinks({ onNavigate }: { onNavigate?: () => void }) {
 /** The top bar and the page area. Every page except /auth is shown inside it. */
 export function AppShell({ user }: { user: User }) {
   const { logout } = useAuth()
+  const { pathname } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
 
@@ -117,7 +120,9 @@ export function AppShell({ user }: { user: User }) {
         </div>
       </header>
       <main id="content" tabIndex={-1} className="mx-auto max-w-[1240px] px-5 py-8 outline-none">
-        <Outlet />
+        <PageBoundary resetKey={pathname} fallback={<LoadingCards />}>
+          <Outlet />
+        </PageBoundary>
       </main>
     </>
   )
