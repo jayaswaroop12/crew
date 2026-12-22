@@ -197,9 +197,29 @@ Poll rules: a vote can be changed until the deadline. After the first vote only 
 refresh every few seconds. In an anonymous poll nobody, not even the Owner, can see who voted, on the website or
 through the API (the database records it only to stop double voting).
 
-(The Attendees groups and screens 6 to 10 were written by Claude and approved by the user on 22 Dec.)
+11. **Expenses (`/expenses`, top menu)**: one card per community with my balance: green "You are owed", red "You owe" or
+    "Settled up", and a button to that community's expenses.
+12. **Community expenses (`/communities/:id/expenses`)**: "Add expense" button for everyone. Left: a list of expenses and
+    payments (date, title, who paid, amount, my share). Right: a "Balances" card (every member, green or red) and a
+    "Settle up" card with suggested payments ("Ravi pays Asha"). Only the receiver sees "Mark as received", which opens a
+    small window with the amount (a part payment is possible). The receiver can undo a payment in the list.
+13. **Expense page (`/communities/:id/expenses/:expenseId`)**: title, amount, who paid, date, who added it and each
+    person's share. Edit and Delete buttons only for whoever added it, the Owner and Admins; Delete asks for confirmation.
+14. **Add or edit expense (`/communities/:id/expenses/new` and `/communities/:id/expenses/:expenseId/edit`)**: one
+    centered white card. Fields: Title, Amount in rupees, Paid by, Date, split type (Equally, Exact amounts,
+    Percentages) and who shares it, with a live "left to split" line. Main button "Add expense" or "Save changes", next
+    to "Cancel". Others are sent back from the edit page.
+    Also: the "Balances" card on the community page and "You are owed" on the dashboard show real numbers.
 
-**MISSING:** Expenses and balances, Notifications. Do not invent or build these; ask for the text first, or
+Expense rules: Crew only keeps the record; it never moves real money. The server calculates every share, and no paisa
+gets lost. Exact amounts must add up to the total, percentages to 100. Nobody can leave a community until their balance
+is zero. The Owner and Admins can still remove someone; that person's balance stays visible, marked "left", until it is
+settled. Only the person who receives the money can mark a payment as received or undo it. If the receiver has left, the
+Owner or an Admin does it. A payment can never be more than the debt.
+
+(The Attendees groups and screens 6 to 14 were written by Claude and approved by the user on 22 Dec.)
+
+**MISSING:** Notifications. Do not invent or build these; ask for the text first, or
 write a description and get it approved.
 
 ## Plan
