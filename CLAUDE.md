@@ -167,7 +167,10 @@ Content is centered, max width 1200px, with 32px vertical padding.
    Role is a dropdown. Only the Owner can change roles or promote and demote admins; the Owner row is locked and
    has no Remove. Owner and Admin can remove members. Below the table, three cards explaining what Owner, Admin
    and Member can do. Buttons "Copy invite link" and "Back to community".
-5. **Event details (`/events/:id`)**: left card with the community tag, title, creator, date and time, venue,
+   Decided on 22 Dec: only the Owner and Admins see the Email column and the invite link. This page also has "New
+   invite link" (Owner, Admin), "Leave community" (Admin, Member) and "Delete community" (Owner), each with a
+   confirmation.
+5. **Event details (`/communities/:id/events/:eventId`)**: left card with the community tag, title, creator, date and time, venue,
    budget, description, and "Your RSVP" pills. Edit and Delete buttons only for Owner and Admin. Right card
    "Attendees" listing avatar, name and RSVP
 
