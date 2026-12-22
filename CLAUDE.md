@@ -180,9 +180,26 @@ Content is centered, max width 1200px, with 32px vertical padding.
 7. **Events (`/events`, top menu)**: upcoming events from all my communities, with date badge, community name and the
    user's RSVP tag.
 
-(The Attendees groups and screens 6 and 7 were written by Claude and approved by the user on 22 Dec.)
+8. **Polls (`/polls`, top menu)**: polls from all my communities, with filter pills Open and Closed. Each card shows the
+   question, community name, deadline, tags "Anonymous" and "Multiple choice" where they apply, and live result bars.
+9. **Poll page (`/communities/:id/polls/:pollId`)**: community tag, question, creator, deadline and tags. Choose one
+   option (radio buttons) or several (checkboxes), then "Vote" or "Change vote". Result bars with votes and
+   percentages; named polls also show who voted. Edit and Delete buttons only for Owner and Admin; Delete asks for
+   confirmation. Voting is switched off after the deadline.
+10. **Create or edit poll (`/communities/:id/polls/new` and `/communities/:id/polls/:pollId/edit`)**: Owner and Admin
+    only; Members are sent back. One centered white card. Fields: Question, 2 to 10 options (add and remove), single or
+    multiple choice, anonymous or named, deadline date and time. Main button "Create poll" or "Save changes", next to
+    "Cancel".
+    Also: the poll card on the community page shows the newest open poll, with "New poll" for Owner and Admin. The
+    dashboard card "Open polls" shows the number of open polls.
 
-**MISSING:** Polls, Expenses and balances, Notifications. Do not invent or build these; ask for the text first, or
+Poll rules: a vote can be changed until the deadline. After the first vote only the deadline can be edited. Results
+refresh every few seconds. In an anonymous poll nobody, not even the Owner, can see who voted, on the website or
+through the API (the database records it only to stop double voting).
+
+(The Attendees groups and screens 6 to 10 were written by Claude and approved by the user on 22 Dec.)
+
+**MISSING:** Expenses and balances, Notifications. Do not invent or build these; ask for the text first, or
 write a description and get it approved.
 
 ## Plan
