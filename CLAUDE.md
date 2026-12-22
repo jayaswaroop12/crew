@@ -217,10 +217,30 @@ is zero. The Owner and Admins can still remove someone; that person's balance st
 settled. Only the person who receives the money can mark a payment as received or undo it. If the receiver has left, the
 Owner or an Admin does it. A payment can never be more than the debt.
 
-(The Attendees groups and screens 6 to 14 were written by Claude and approved by the user on 22 Dec.)
+15. **Verify email (`/verify-email`)**: opens after registering, in the same split layout as Login. Text "Registration
+    successful. We sent a 6-digit code to your email.", a Code field and a "Verify email" button. "Send a new code" works
+    again after 60 seconds. After success, Login opens with a green "Email verified. Please log in to continue."
+16. **Forgot password (`/forgot-password`)**: opened by a "Forgot password?" link on the Login tab, same split layout.
+    Step 1: Email. Step 2: Code, New password, Confirm password. After success, Login opens with a green "Password
+    changed. Please log in."
+17. **Notifications (`/notifications`)**: newest first, filter pills All and Unread, a "Mark all as read" button and "Show
+    more" after 20. Unread ones have the accent-soft background and the word "New". Clicking one opens its page and marks
+    it as read. The bell in the top bar shows the unread count ("9+" above 9) and refreshes every 30 seconds.
 
-**MISSING:** Notifications. Do not invent or build these; ask for the text first, or
-write a description and get it approved.
+Email code rules: nobody can log in before verifying their email; they are sent to the code screen, but only if the
+password is correct. Codes have 6 digits, work once, last 15 minutes and stop after 5 wrong tries; only a hash is stored.
+"Forgot password" and "Send a new code" always give the same answer, whether the account exists or not. A password reset
+logs out all devices (they cannot renew their login). `MAIL_MODE=console` prints codes in the backend terminal;
+`MAIL_MODE=smtp` sends them through Gmail.
+
+Notification rules: never for your own actions. New event or new poll: all members. Event deleted, or its date, time or
+venue changed: people who answered Going or Maybe. New expense: everyone who shares it and whoever paid. Payment marked as
+received or undone: the person who paid. Role changed or removed from a community: that person. Whoever leaves or is
+removed loses the old notifications of that community.
+
+(The Attendees groups and screens 6 to 17 were written by Claude and approved by the user on 22 Dec.)
+
+All screens are described. For a new screen, write a description and get it approved first.
 
 ## Plan
 **Week 1**
