@@ -15,15 +15,37 @@ export function PageLoading() {
   )
 }
 
-export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+/** Placeholders inside a page, while its data is loading. */
+export function LoadingCards() {
+  return (
+    <div role="status" className="grid gap-4">
+      <span className="sr-only">Loading</span>
+      <Skeleton className="h-28 rounded-card" />
+      <Skeleton className="h-48 rounded-card" />
+    </div>
+  )
+}
+
+type ErrorProps = { message: string; onRetry: () => void }
+
+/** An error inside a page or card. */
+export function ErrorCard({ message, onRetry }: ErrorProps) {
+  return (
+    <div role="alert" className="grid justify-items-center gap-3 rounded-card border bg-card p-8 text-center">
+      <p className="font-semibold">Something went wrong</p>
+      <p className="text-muted-foreground">{message}</p>
+      <Button onClick={onRetry}>Try again</Button>
+    </div>
+  )
+}
+
+/** An error that fills the whole screen, outside the page layout. */
+export function ErrorState(props: ErrorProps) {
   return (
     <main className="mx-auto max-w-lg px-5 py-16">
       <title>Something went wrong | Crew</title>
-      <Card role="alert" className="grid justify-items-center gap-3 py-10 text-center">
-        <h1 className="text-section">Something went wrong</h1>
-        <p className="text-muted-foreground">{message}</p>
-        <Button onClick={onRetry}>Try again</Button>
-      </Card>
+      <h1 className="sr-only">Crew</h1>
+      <ErrorCard {...props} />
     </main>
   )
 }

@@ -1,0 +1,192 @@
+import { useQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
+import { Link } from 'react-router'
+import { CopyInviteButton } from '@/components/copy-invite-button'
+import { EventCard } from '@/components/event-card'
+import { ErrorCard } from '@/components/page-states'
+import { Avatar } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import { crewApi, keys, type Community } from '@/lib/crew-api'
+import { formatDateTime, plural, roleNames } from '@/lib/format'
+import { inviteLink } from '@/lib/invite'
+import { useCommunity } from '@/lib/use-community'
+
+export function CommunityPage() {
+  const community = useCommunity()
+  return (
+    <div className="grid gap-6">
+      <title>{`${community.name} | Crew`}</title>
+      <Hero community={community} />
+      <div className="grid items-start gap-6 lg:grid-cols-3">
+        <div className="grid gap-6 lg:col-span-2">
+          <UpcomingEvents community={community} />
+          <RecentActivity community={community} />
+        </div>
+        <div className="grid gap-6">
+          <ComingSoonCard title="Polls" text="Polls with live results are coming soon." to="/polls" button="Open polls" />
+          <ComingSoonCard
+            title="Balances"
+            text="Shared expenses and balances are coming soon."
+            to="/expenses"
+            button="Open expenses"
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Both the banner and the list use this, but TanStack Query asks the backend only once. */
+function useUpcomingEvents(communityId: number) {
+  return useQuery({
+    queryKey: keys.events(communityId),
+    queryFn: () => crewApi.events(communityId),
+    select: (events) => events.filter((event) => new Date(event.eventDate) > new Date()),
+  })
+}
+
+const FACES = 5
+
+function Hero({ community }: { community: Community }) {
+  const members = useQuery({ queryKey: keys.members(community.id), queryFn: () => crewApi.members(community.id) })
+  const events = useUpcomingEvents(community.id)
+  const hidden = community.memberCount - FACES
+  return (
+    <section className="flex flex-col gap-6 rounded-hero bg-hero p-5 text-white sm:p-8 lg:flex-row lg:items-end lg:justify-between">
+      <div className="grid min-w-0 justify-items-start gap-3">
+        <Badge>You are the {roleNames[community.myRole].toLowerCase()}</Badge>
+        <h1 className="text-title wrap-anywhere">{community.name}</h1>
+        {community.description && <p className="wrap-anywhere text-hero-muted">{community.description}</p>}
+        <p className="text-sm text-hero-muted">
+          {plural(community.memberCount, 'member')}
+          {events.data && `, ${plural(events.data.length, 'upcoming event')}`}
+        </p>
+        <div className="flex flex-wrap items-center gap-4">
+          <div aria-hidden="true" className="flex h-10 -space-x-2">
+            {members.data?.slice(0, FACES).map((member) => (
+              <Avatar key={member.userId} name={member.name} className="size-10 border-2 border-hero-from" />
+            ))}
+            {hidden > 0 && (
+              <span className="inline-flex h-10 min-w-10 items-center justify-center rounded-full border-2 border-hero-from bg-card px-1.5 text-small font-semibold text-foreground">
+                +{hidden}
+              </span>
+            )}
+          </div>
+          <Link
+            to={`/communities/${community.id}/members`}
+            className="text-sm font-semibold text-white underline underline-offset-4 outline-white hover:no-underline focus-visible:outline-white"
+          >
+            {community.myRole === 'MEMBER' ? 'View members and roles' : 'Manage members and roles'}
+          </Link>
+        </div>
+      </div>
+      {community.inviteCode && (
+        <div className="grid min-w-0 gap-3 rounded-card bg-card p-5 text-foreground lg:w-80 lg:shrink-0">
+          <h2 className="text-sm">Invite link</h2>
+          <p className="truncate text-small text-muted-foreground" title={inviteLink(community.inviteCode)}>
+            {inviteLink(community.inviteCode)}
+          </p>
+          <CopyInviteButton code={community.inviteCode} label="Copy" />
+        </div>
+      )}
+    </section>
+  )
+}
+
+function UpcomingEvents({ community }: { community: Community }) {
+  const events = useUpcomingEvents(community.id)
+  const mayCreate = community.myRole !== 'MEMBER'
+  return (
+    <Card aria-labelledby="upcoming-events" className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="upcoming-events" className="text-section">
+          Upcoming events
+        </h2>
+        {mayCreate && (
+          <Button asChild>
+            <Link to={`/communities/${community.id}/events/new`}>
+              <Plus aria-hidden="true" />
+              New event
+            </Link>
+          </Button>
+        )}
+      </div>
+      {events.data ? (
+        events.data.length > 0 ? (
+          <ul className="grid gap-4">
+            {events.data.map((event) => (
+              <EventCard key={event.id} communityId={community.id} event={event} />
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted-foreground">
+            No upcoming events. {mayCreate ? 'Plan the first one.' : 'The owner or an admin can plan one.'}
+          </p>
+        )
+      ) : events.error ? (
+        <ErrorCard message={events.error.message} onRetry={() => void events.refetch()} />
+      ) : (
+        <ListLoading />
+      )}
+    </Card>
+  )
+}
+
+function RecentActivity({ community }: { community: Community }) {
+  const activity = useQuery({ queryKey: keys.activity(community.id), queryFn: () => crewApi.activity(community.id) })
+  return (
+    <Card aria-labelledby="recent-activity" className="grid gap-4">
+      <h2 id="recent-activity" className="text-section">
+        Recent activity
+      </h2>
+      {activity.data ? (
+        activity.data.items.length > 0 ? (
+          <ul className="grid gap-3">
+            {activity.data.items.slice(0, 8).map((item) => (
+              <li key={item.id} className="flex items-start gap-3 text-sm">
+                <Avatar name={item.userName} />
+                <p className="min-w-0 wrap-anywhere">
+                  <strong className="font-semibold">{item.userName}</strong> {item.action}
+                  <time dateTime={item.createdAt} className="block text-small text-muted-foreground">
+                    {formatDateTime(item.createdAt)}
+                  </time>
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-muted-foreground">Nothing has happened yet.</p>
+        )
+      ) : activity.error ? (
+        <ErrorCard message={activity.error.message} onRetry={() => void activity.refetch()} />
+      ) : (
+        <ListLoading />
+      )}
+    </Card>
+  )
+}
+
+function ListLoading() {
+  return (
+    <div role="status" className="grid gap-3">
+      <span className="sr-only">Loading</span>
+      <Skeleton className="h-14" />
+      <Skeleton className="h-14" />
+    </div>
+  )
+}
+
+function ComingSoonCard({ title, text, to, button }: { title: string; text: string; to: string; button: string }) {
+  return (
+    <Card className="grid gap-3">
+      <h2 className="text-section">{title}</h2>
+      <p className="text-sm text-muted-foreground">{text}</p>
+      <Button asChild variant="outline">
+        <Link to={to}>{button}</Link>
+      </Button>
+    </Card>
+  )
+}

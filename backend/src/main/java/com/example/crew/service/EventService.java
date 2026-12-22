@@ -3,6 +3,7 @@ package com.example.crew.service;
 import com.example.crew.dto.EventRequest;
 import com.example.crew.dto.EventResponse;
 import com.example.crew.dto.RsvpCounts;
+import com.example.crew.dto.UpcomingEventResponse;
 import com.example.crew.entity.CommunityMember;
 import com.example.crew.entity.Event;
 import com.example.crew.entity.Rsvp;
@@ -59,6 +60,12 @@ public class EventService {
                 .map(event -> EventResponse.from(event, toCounts(counts.getOrDefault(event.getId(), List.of())),
                         mine.get(event.getId())))
                 .toList();
+    }
+
+    /** Lists the future events of all my communities, the earliest first. */
+    @Transactional(readOnly = true)
+    public List<UpcomingEventResponse> listMyUpcoming(Long userId) {
+        return events.findUpcomingOfMyCommunities(userId, Instant.now());
     }
 
     @Transactional(readOnly = true)

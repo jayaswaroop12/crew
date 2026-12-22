@@ -35,6 +35,7 @@ class RoleAccessTest extends CommunityTestBase {
             POST   | /api/auth/refresh                          |          | 401 | 401 | 401 | 401 | 401
             POST   | /api/auth/logout                           |          | 204 | 204 | 204 | 204 | 204
             GET    | /api/me                                    |          | 200 | 200 | 200 | 200 | 401
+            GET    | /api/me/events                             |          | 200 | 200 | 200 | 200 | 401
             POST   | /api/communities                           | NAME     | 201 | 201 | 201 | 201 | 401
             GET    | /api/communities                           |          | 200 | 200 | 200 | 200 | 401
             GET    | /api/communities/{id}                      |          | 200 | 200 | 200 | 403 | 401
@@ -98,7 +99,7 @@ class RoleAccessTest extends CommunityTestBase {
             }
         });
 
-        assertThat(inApp).hasSizeGreaterThanOrEqualTo(25);
+        assertThat(inApp).hasSizeGreaterThanOrEqualTo(26);
         assertThat(inTable).as("Add every new endpoint to TABLE").isEqualTo(inApp);
     }
 

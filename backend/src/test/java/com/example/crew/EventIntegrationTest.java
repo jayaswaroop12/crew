@@ -41,6 +41,27 @@ class EventIntegrationTest extends CommunityTestBase {
         pastEvent = events.save(newEvent(community, "Old trek", -1));
     }
 
+    // ---- Dashboard ----
+
+    @Test
+    void dashboardShowsOnlyFutureEventsOfMyCommunitiesWithMyAnswer() throws Exception {
+        Community other = communities.save(new Community("Readers", null, "invite-2", member));
+        members.save(new CommunityMember(other, member, CommunityRole.OWNER));
+        events.save(newEvent(other, "Book night", 3));
+        Community secret = communities.save(new Community("Secret", null, "invite-3", outsider));
+        members.save(new CommunityMember(secret, outsider, CommunityRole.OWNER));
+        events.save(newEvent(secret, "Hidden", 2));
+        rsvps.save(new Rsvp(event, member, RsvpStatus.MAYBE));
+        rsvps.save(new Rsvp(event, admin, RsvpStatus.GOING)); // another person's answer must not appear
+
+        send("GET", "/api/me/events", null, member)
+                .andExpect(jsonPath("$[*].title", contains("Trek", "Book night")))
+                .andExpect(jsonPath("$[*].communityName", contains("Trekkers", "Readers")))
+                .andExpect(jsonPath("$[0].myRsvp").value("MAYBE"))
+                .andExpect(jsonPath("$[1].myRsvp").isEmpty());
+        send("GET", "/api/me/events", null, outsider).andExpect(jsonPath("$[*].title", contains("Hidden")));
+    }
+
     // ---- Events ----
 
     @Test

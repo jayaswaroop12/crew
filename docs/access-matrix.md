@@ -1,6 +1,6 @@
 # Access Matrix
 
-Who may use each of the 25 API endpoints. The server checks these rules on every request, using the role
+Who may use each of the 26 API endpoints. The server checks these rules on every request, using the role
 stored in the database. The automated test `RoleAccessTest` calls every endpoint as every kind of user and
 fails if an answer is different or if an endpoint is missing from its table.
 
@@ -18,6 +18,7 @@ fails if an answer is different or if an endpoint is missing from its table.
 | `POST /api/auth/refresh` (needs a valid refresh cookie) | Yes | Yes | Yes | Yes | Yes |
 | `POST /api/auth/logout` | Yes | Yes | Yes | Yes | Yes |
 | `GET /api/me` | Yes | Yes | Yes | Yes | Login |
+| `GET /api/me/events` (only my own communities) | Yes | Yes | Yes | Yes | Login |
 
 ## Communities and invites
 

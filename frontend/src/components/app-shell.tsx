@@ -1,6 +1,6 @@
 import { Bell, Menu, X } from 'lucide-react'
 import { useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/auth-context'
 import { Logo } from '@/components/logo'
@@ -18,6 +18,7 @@ const menu = [
 ]
 
 function MenuLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const { pathname } = useLocation()
   return menu.map(({ to, label }) => (
     <NavLink
       key={to}
@@ -26,7 +27,10 @@ function MenuLinks({ onNavigate }: { onNavigate?: () => void }) {
       className={({ isActive }) =>
         cn(
           'flex h-10 items-center rounded-control px-3 text-sm font-medium transition-colors hover:bg-accent',
-          isActive ? 'bg-accent text-accent-foreground' : 'text-muted-foreground',
+          // The pages of one community belong to "Community" too.
+          isActive || (to === '/community' && pathname.startsWith('/communities/'))
+            ? 'bg-accent text-accent-foreground'
+            : 'text-muted-foreground',
         )
       }
     >

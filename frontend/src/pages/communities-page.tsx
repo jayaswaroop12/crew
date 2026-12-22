@@ -1,0 +1,41 @@
+import { useQuery } from '@tanstack/react-query'
+import { Users } from 'lucide-react'
+import { CommunityActions } from '@/components/community-actions'
+import { CommunityGrid } from '@/components/community-grid'
+import { EmptyState, ErrorCard, LoadingCards } from '@/components/page-states'
+import { crewApi, keys } from '@/lib/crew-api'
+
+/** The "Community" menu link: all my communities, using the same cards as the dashboard. */
+export function CommunitiesPage() {
+  const communities = useQuery({ queryKey: keys.communities, queryFn: crewApi.communities })
+  const events = useQuery({ queryKey: keys.myEvents, queryFn: crewApi.myUpcomingEvents })
+  const error = communities.error ?? events.error
+  return (
+    <div className="grid gap-6">
+      <title>Your communities | Crew</title>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-title">Your communities</h1>
+        <CommunityActions />
+      </div>
+      {communities.data && events.data ? (
+        communities.data.length > 0 ? (
+          <CommunityGrid communities={communities.data} events={events.data} />
+        ) : (
+          <EmptyState icon={Users} title="No communities yet">
+            Create one for your group, or join a friend's with an invite code.
+          </EmptyState>
+        )
+      ) : error ? (
+        <ErrorCard
+          message={error.message}
+          onRetry={() => {
+            void communities.refetch()
+            void events.refetch()
+          }}
+        />
+      ) : (
+        <LoadingCards />
+      )}
+    </div>
+  )
+}
