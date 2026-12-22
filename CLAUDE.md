@@ -27,8 +27,8 @@ BEGINNER in Java and Spring Boot. Explain simply and build step by step.
    If it cannot be automated (admin rights, manual download), give simple step-by-step instructions.
 7. Never put passwords or secrets in code. Use environment variables, a gitignored `.env`, and `.env.example`.
 8. If something fails, explain the error simply and give the fix, not just a retry.
-9. UI FIRST: the UI design is NOT approved yet. Write no frontend code until the user says "UI approved"
-   and pastes the design (the empty Vite shell on Day 1 is the only exception). Backend days do not need the UI.
+9. UI: the design is APPROVED. Build the frontend exactly as described in "UI design (APPROVED)" below. For any
+   change, update that description first, then the code.
 10. Do not read or rewrite files not needed for the current task. Do not repeat long explanations.
     Keep every reply as short as possible.
 
@@ -105,10 +105,73 @@ Windows 64-bit. Use PowerShell commands and Windows paths. Prefer winget.
 - Later: polls, poll_options, poll_votes, expenses, expense_splits, settlements, notifications,
   email_verification_tokens, password_reset_tokens
 
-## UI design
-Not approved yet; the user will paste it before Day 15. Screens: Register and Login, Dashboard (my communities),
-Community page (members, roles, events, invite link), Event details with RSVP, Create/edit event, Polls,
-Expenses and balances, Notifications.
+## UI design (APPROVED)
+This is the approved design. Build the frontend exactly like this. If the user wants a change, update this
+design description first, then the code.
+
+### Theme: "Sunset Citrus" (light, warm, friendly)
+Put these as Tailwind theme tokens / CSS variables.
+
+Colors
+- page background #FFF8F1, card #FFFFFF, card border #F1DFD0
+- text #2B1B3D, muted text #6B5B73
+- accent (primary buttons, active states) #D63A1F with white text
+- accent soft #FFE7DD with text #9A2410 (tags, active nav item, date badge, avatars)
+- hero banner gradient 135deg #2B1B3D to #5B2A6E, white text, muted text #E9DDF2
+- progress track #F6E6D8, success #0F7A4A, danger #B42318
+- outline/ghost border #9A8AA3, table header background #FFF1E6
+- card shadow 0 1px 3px rgba(43,27,61,0.12)
+
+Typography: Poppins (weights 500-700) for headings and the logo, Inter (400-600) for body text.
+Sizes: page title 30px, section title 18px, body 14-15px, small text 13px.
+
+Shape and size: cards radius 14px, hero radius 20px, buttons and inputs radius 8px, pills 18px radius.
+Inputs 44px tall, buttons 40px tall (46px for the main button on the auth page), filter and RSVP pills
+36-38px tall. Card padding 20px, gaps 14-24px. Page content max width 1200px.
+
+Use shadcn/ui components (Button, Input, Select, Textarea, Card, Table, Tabs, Badge, Avatar, Dialog, Toast,
+Skeleton) restyled with these tokens. Use lucide-react icons (never emojis).
+
+Responsive: everything works from 360px wide up. Two-column layouts stack on small screens, tables scroll
+horizontally inside their card. Accessible: labels on every input, visible focus rings, text contrast at least
+4.5:1, buttons are real buttons, links are real links. Every page needs loading (skeleton), empty and error
+states, and form validation messages (Zod).
+
+### Layout shell (all pages except the auth page)
+Top bar: logo mark (rounded square with "C") and "Crew"; menu links Dashboard, Community, Events, Polls,
+Expenses (active link has the accent-soft background); on the right a notification bell with an unread count,
+an avatar with initials, the user's name and a "Log out" link.
+Content is centered, max width 1200px, with 32px vertical padding.
+
+### Screens
+1. **Register and Login (`/auth`)**: split layout. Left panel with the plum gradient: logo, headline "Plan,
+   split and decide with your crew.", one line of text and 3 benefits (secure JWT sign-in; Owner, Admin and
+   Member roles; only your crew sees your plans). Right: white card with two tabs. REGISTER is shown first for
+   new visitors. Register fields: Full name, Email, Password (min 8), Confirm password, button "Create account",
+   link "Already registered? Log in". After success, switch to the Login tab with a green message "Registration
+   successful. Please log in to continue." Login fields: Email, Password, button "Log in", link "New user?
+   Register here". Wrong credentials show a safe generic error. Logged-in users are redirected to /dashboard.
+2. **Dashboard (`/dashboard`)**: title "Welcome back, <name>"; buttons "Create community" and "Join with invite
+   code"; 4 stat cards (Communities, Upcoming events, Open polls, "You are owed" in green); a grid of community
+   cards (name, role tag, member count, next event, "Open community" button); a "Next up" card listing upcoming
+   events with date badge, community name and the user's RSVP tag.
+3. **Community page (`/communities/:id`)**: plum hero banner with "You are the <role>" tag, community name,
+   summary line (members, events, open polls), overlapping member avatars, a link "Manage members and roles",
+   and an Invite link box with a Copy button. Below, two columns. Left: "Upcoming events" with a "New event"
+   button (Owner and Admin only), event cards (date badge, title, time, venue, budget) with RSVP pills Going /
+   Maybe / Can't go and counts, then a "Recent activity" card. Right: a poll card with live result bars and an
+   "Open polls" button, and a "Balances" card (green amounts owed to you, red amounts you owe) with an "Open
+   expenses" button.
+4. **Members and roles (`/communities/:id/members`)**: table (Member with avatar, Email, Role, Joined, Actions).
+   Role is a dropdown. Only the Owner can change roles or promote and demote admins; the Owner row is locked and
+   has no Remove. Owner and Admin can remove members. Below the table, three cards explaining what Owner, Admin
+   and Member can do. Buttons "Copy invite link" and "Back to community".
+5. **Event details (`/events/:id`)**: left card with the community tag, title, creator, date and time, venue,
+   budget, description, and "Your RSVP" pills. Edit and Delete buttons only for Owner and Admin. Right card
+   "Attendees" listing avatar, name and RSVP
+
+**MISSING:** the pasted design stopped at this point. Still needed from the user: the end of screen 5, Create/edit
+event, Polls, Expenses and balances, Notifications. Do not invent or build these; ask for the text first.
 
 ## Plan
 **Week 1**
