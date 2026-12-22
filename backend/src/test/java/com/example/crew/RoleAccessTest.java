@@ -36,6 +36,7 @@ class RoleAccessTest extends CommunityTestBase {
             POST   | /api/auth/logout                           |          | 204 | 204 | 204 | 204 | 204
             GET    | /api/me                                    |          | 200 | 200 | 200 | 200 | 401
             GET    | /api/me/events                             |          | 200 | 200 | 200 | 200 | 401
+            GET    | /api/me/polls                              |          | 200 | 200 | 200 | 200 | 401
             POST   | /api/communities                           | NAME     | 201 | 201 | 201 | 201 | 401
             GET    | /api/communities                           |          | 200 | 200 | 200 | 200 | 401
             GET    | /api/communities/{id}                      |          | 200 | 200 | 200 | 403 | 401
@@ -56,6 +57,12 @@ class RoleAccessTest extends CommunityTestBase {
             DELETE | /api/communities/{id}/events/{event}       |          | 204 | 204 | 403 | 403 | 401
             PUT    | /api/communities/{id}/events/{event}/rsvp  | RSVP     | 200 | 200 | 200 | 403 | 401
             GET    | /api/communities/{id}/events/{event}/rsvps |          | 200 | 200 | 200 | 403 | 401
+            GET    | /api/communities/{id}/polls                |          | 200 | 200 | 200 | 403 | 401
+            POST   | /api/communities/{id}/polls                | POLL     | 201 | 201 | 403 | 403 | 401
+            GET    | /api/communities/{id}/polls/{poll}         |          | 200 | 200 | 200 | 403 | 401
+            PUT    | /api/communities/{id}/polls/{poll}         | POLL     | 200 | 200 | 403 | 403 | 401
+            DELETE | /api/communities/{id}/polls/{poll}         |          | 204 | 204 | 403 | 403 | 401
+            PUT    | /api/communities/{id}/polls/{poll}/vote    | VOTE     | 200 | 200 | 200 | 403 | 401
             GET    | /api/communities/{id}/activity             |          | 200 | 200 | 200 | 403 | 401
             """;
 
@@ -77,7 +84,7 @@ class RoleAccessTest extends CommunityTestBase {
                 users.save(new User("Login", "login@example.com", passwordEncoder.encode("password1")));
             }
             User caller = new User[] {owner, admin, member, outsider, null}[i];
-            int status = send(method, fill(path), json(body), caller).andReturn().getResponse().getStatus();
+            int status = send(method, fill(path), fill(json(body)), caller).andReturn().getResponse().getStatus();
             assertThat(status).as("%s %s as %s", method, path, names[i]).isEqualTo(expected[i]);
         }
     }
@@ -88,7 +95,8 @@ class RoleAccessTest extends CommunityTestBase {
         Set<String> inTable = TABLE.lines().map(line -> line.split("\\|"))
                 .map(cells -> cells[0].strip() + " " + cells[1].strip()
                         .replaceAll("\\{(target|admin|owner)}", "{memberId}")
-                        .replace("{event}", "{eventId}").replace("invite-1", "{code}"))
+                        .replace("{event}", "{eventId}").replace("{poll}", "{pollId}")
+                        .replace("invite-1", "{code}"))
                 .collect(Collectors.toCollection(TreeSet::new));
 
         Set<String> inApp = new TreeSet<>();
@@ -99,7 +107,7 @@ class RoleAccessTest extends CommunityTestBase {
             }
         });
 
-        assertThat(inApp).hasSizeGreaterThanOrEqualTo(26);
+        assertThat(inApp).hasSizeGreaterThanOrEqualTo(33);
         assertThat(inTable).as("Add every new endpoint to TABLE").isEqualTo(inApp);
     }
 
@@ -111,7 +119,7 @@ class RoleAccessTest extends CommunityTestBase {
                 Community other = communities.save(new Community("Other", null, "invite-2", outsider));
                 members.save(new CommunityMember(other, outsider, CommunityRole.OWNER));
 
-                String body = cells[2].isBlank() ? null : json(cells[2].strip());
+                String body = cells[2].isBlank() ? null : fill(json(cells[2].strip()));
                 int status = send(cells[0].strip(), fill(cells[1].strip()), body, outsider)
                         .andReturn().getResponse().getStatus();
                 assertThat(status).as(cells[0] + cells[1]).isEqualTo(403);
@@ -158,6 +166,9 @@ class RoleAccessTest extends CommunityTestBase {
             case "ROLE" -> "{\"role\":\"ADMIN\"}";
             case "RSVP" -> "{\"status\":\"GOING\"}";
             case "EVENT" -> "{\"title\":\"Beach\",\"venue\":\"Marina\",\"eventDate\":\"2099-01-10T09:00:00Z\"}";
+            case "POLL" -> "{\"question\":\"When?\",\"options\":[\"Sat\",\"Sun\"],\"multipleChoice\":false,"
+                    + "\"anonymous\":true,\"deadline\":\"2099-01-10T09:00:00Z\"}";
+            case "VOTE" -> "{\"optionIds\":[{option}]}";
             default -> throw new IllegalArgumentException("Unknown body: " + name);
         };
     }

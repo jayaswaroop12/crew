@@ -6,17 +6,20 @@ import com.example.crew.entity.Community;
 import com.example.crew.entity.CommunityMember;
 import com.example.crew.entity.CommunityRole;
 import com.example.crew.entity.Event;
+import com.example.crew.entity.Poll;
 import com.example.crew.entity.User;
 import com.example.crew.repository.ActivityLogRepository;
 import com.example.crew.repository.CommunityMemberRepository;
 import com.example.crew.repository.CommunityRepository;
 import com.example.crew.repository.EventRepository;
+import com.example.crew.repository.PollRepository;
 import com.example.crew.repository.UserRepository;
 import com.example.crew.service.TokenService;
 import com.jayway.jsonpath.JsonPath;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +43,7 @@ abstract class CommunityTestBase {
     @Autowired protected CommunityRepository communities;
     @Autowired protected CommunityMemberRepository members;
     @Autowired protected EventRepository events;
+    @Autowired protected PollRepository polls;
     @Autowired protected ActivityLogRepository activityLog;
 
     protected User owner;
@@ -49,6 +53,7 @@ abstract class CommunityTestBase {
     protected User outsider;
     protected Community community;
     protected Event event; // starts tomorrow
+    protected Poll poll; // named, single choice, closes tomorrow
 
     @BeforeEach
     void createSampleData() {
@@ -64,6 +69,7 @@ abstract class CommunityTestBase {
         members.save(new CommunityMember(community, member, CommunityRole.MEMBER));
         members.save(new CommunityMember(community, target, CommunityRole.MEMBER));
         event = events.save(newEvent(community, "Trek", 1));
+        poll = polls.save(newPoll(community, "Where to?", false, false, 1));
     }
 
     @AfterEach
@@ -81,14 +87,22 @@ abstract class CommunityTestBase {
                 new BigDecimal("100"));
     }
 
+    /** A poll with the options Goa, Ooty and Coorg. */
+    protected Poll newPoll(Community where, String question, boolean multiple, boolean anonymous, int daysFromNow) {
+        return new Poll(where, owner, question, List.of("Goa", "Ooty", "Coorg"), multiple, anonymous,
+                Instant.now().plus(daysFromNow, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS));
+    }
+
     /** Replaces names like {id} and {target} with real ids. */
-    protected String fill(String path) {
-        return path.replace("{id}", community.getId().toString())
+    protected String fill(String text) {
+        return text == null ? null : text.replace("{id}", community.getId().toString())
                 .replace("{owner}", owner.getId().toString())
                 .replace("{admin}", admin.getId().toString())
                 .replace("{target}", target.getId().toString())
                 .replace("{outsider}", outsider.getId().toString())
-                .replace("{event}", event.getId().toString());
+                .replace("{event}", event.getId().toString())
+                .replace("{poll}", poll.getId().toString())
+                .replace("{option}", poll.getOptions().getFirst().getId().toString());
     }
 
     /** Sends a request as the given user. Null means not logged in. */

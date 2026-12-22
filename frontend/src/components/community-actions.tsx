@@ -31,7 +31,7 @@ export function CommunityActions() {
 
   function openCommunity(community: Community) {
     void queryClient.invalidateQueries({ queryKey: keys.communities })
-    void queryClient.invalidateQueries({ queryKey: keys.myEvents })
+    void queryClient.invalidateQueries({ queryKey: keys.mine })
     void navigate(`/communities/${community.id}`)
   }
 

@@ -17,7 +17,7 @@ export function JoinPage() {
     mutationFn: () => crewApi.join(code),
     onSuccess: (community) => {
       void queryClient.invalidateQueries({ queryKey: keys.communities })
-      void queryClient.invalidateQueries({ queryKey: keys.myEvents })
+      void queryClient.invalidateQueries({ queryKey: keys.mine })
       void navigate(`/communities/${community.id}`, { replace: true })
     },
   })

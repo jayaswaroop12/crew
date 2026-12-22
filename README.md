@@ -1,6 +1,6 @@
 # Crew
 
-A secure website where groups of friends create communities, plan events and say who is coming.
+A secure website where groups of friends create communities, plan events and vote in polls.
 
 Internship project: *Secure Full Stack Development of a Community and Event Management Application with JWT
 Authentication and Role-Based Access Control*.
@@ -12,7 +12,8 @@ Authentication and Role-Based Access Control*.
 | Register, log in, stay logged in, log out | Done |
 | Communities with an invite link and Owner, Admin and Member roles | Done |
 | Events, answers (Going, Maybe, Can't go) and an activity feed | Done |
-| Polls, shared expenses, notifications | Planned |
+| Polls: one or several choices, named or anonymous, live results | Done |
+| Shared expenses, notifications | Planned |
 | Email verification and password reset | Planned |
 
 ## Technology

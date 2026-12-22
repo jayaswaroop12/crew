@@ -1,6 +1,6 @@
 # Access Matrix
 
-Who may use each of the 26 API endpoints. The server checks these rules on every request, using the role
+Who may use each of the 33 API endpoints. The server checks these rules on every request, using the role
 stored in the database. The automated test `RoleAccessTest` calls every endpoint as every kind of user and
 fails if an answer is different or if an endpoint is missing from its table.
 
@@ -19,6 +19,7 @@ fails if an answer is different or if an endpoint is missing from its table.
 | `POST /api/auth/logout` | Yes | Yes | Yes | Yes | Yes |
 | `GET /api/me` | Yes | Yes | Yes | Yes | Login |
 | `GET /api/me/events` (only my own communities) | Yes | Yes | Yes | Yes | Login |
+| `GET /api/me/polls` (only my own communities) | Yes | Yes | Yes | Yes | Login |
 
 ## Communities and invites
 
@@ -56,6 +57,17 @@ fails if an answer is different or if an endpoint is missing from its table.
 | `GET /api/communities/{id}/events/{eventId}/rsvps` | Yes | Yes | Yes | No | Login |
 | `GET /api/communities/{id}/activity` | Yes | Yes | Yes | No | Login |
 
+## Polls
+
+| Endpoint | Owner | Admin | Member | Outsider | Not logged in |
+|---|---|---|---|---|---|
+| `GET /api/communities/{id}/polls` | Yes | Yes | Yes | No | Login |
+| `POST /api/communities/{id}/polls` | Yes | Yes | No | No | Login |
+| `GET /api/communities/{id}/polls/{pollId}` | Yes | Yes | Yes | No | Login |
+| `PUT /api/communities/{id}/polls/{pollId}` | Yes | Yes | No | No | Login |
+| `DELETE /api/communities/{id}/polls/{pollId}` | Yes | Yes | No | No | Login |
+| `PUT /api/communities/{id}/polls/{pollId}/vote` | Yes | Yes | Yes | No | Login |
+
 ## Rules that go beyond the table
 
 - The owner cannot leave, be removed or be demoted, so a community always has an owner.
@@ -63,3 +75,6 @@ fails if an answer is different or if an endpoint is missing from its table.
 - An owner or admin of one community has no rights in another.
 - Role changes work immediately, even for users who already have an access token.
 - Only the owner and admins see the invite code and the email addresses of members.
+- No answer of the API shows who voted in an anonymous poll, not even to the owner.
+- After the first vote only the deadline of a poll can change, so nobody can switch the secrecy off later.
+- Votes count only until the deadline.

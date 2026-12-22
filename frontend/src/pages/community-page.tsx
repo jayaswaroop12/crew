@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
+import { PollSummary } from '@/components/poll-summary'
 import { Link } from 'react-router'
 import { CopyInviteButton } from '@/components/copy-invite-button'
 import { EventCard } from '@/components/event-card'
@@ -12,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { crewApi, keys, type Community } from '@/lib/crew-api'
 import { formatDateTime, plural, roleNames } from '@/lib/format'
 import { inviteLink } from '@/lib/invite'
+import { isOpen, LIVE, useNow } from '@/lib/polls'
 import { useCommunity } from '@/lib/use-community'
 
 export function CommunityPage() {
@@ -26,7 +28,7 @@ export function CommunityPage() {
           <RecentActivity community={community} />
         </div>
         <div className="grid gap-6">
-          <ComingSoonCard title="Polls" text="Polls with live results are coming soon." to="/polls" button="Open polls" />
+          <PollCard community={community} />
           <ComingSoonCard
             title="Balances"
             text="Shared expenses and balances are coming soon."
@@ -48,11 +50,23 @@ function useUpcomingEvents(communityId: number) {
   })
 }
 
+/** Like the events: the banner and the card share one answer. It is fetched again every few seconds. */
+function useOpenPolls(communityId: number) {
+  const now = useNow()
+  const polls = useQuery({
+    queryKey: keys.polls(communityId),
+    queryFn: () => crewApi.polls(communityId),
+    refetchInterval: LIVE,
+  })
+  return { ...polls, data: polls.data?.filter((poll) => isOpen(poll, now)) }
+}
+
 const FACES = 5
 
 function Hero({ community }: { community: Community }) {
   const members = useQuery({ queryKey: keys.members(community.id), queryFn: () => crewApi.members(community.id) })
   const events = useUpcomingEvents(community.id)
+  const polls = useOpenPolls(community.id)
   const hidden = community.memberCount - FACES
   return (
     <section className="flex flex-col gap-6 rounded-hero bg-hero p-5 text-white sm:p-8 lg:flex-row lg:items-end lg:justify-between">
@@ -63,6 +77,7 @@ function Hero({ community }: { community: Community }) {
         <p className="text-sm text-hero-muted">
           {plural(community.memberCount, 'member')}
           {events.data && `, ${plural(events.data.length, 'upcoming event')}`}
+          {polls.data && `, ${plural(polls.data.length, 'open poll')}`}
         </p>
         <div className="flex flex-wrap items-center gap-4">
           <div aria-hidden="true" className="flex h-10 -space-x-2">
@@ -131,6 +146,45 @@ function UpcomingEvents({ community }: { community: Community }) {
       ) : (
         <ListLoading />
       )}
+    </Card>
+  )
+}
+
+/** The newest open poll with its live results. */
+function PollCard({ community }: { community: Community }) {
+  const polls = useOpenPolls(community.id)
+  const mayCreate = community.myRole !== 'MEMBER'
+  return (
+    <Card aria-labelledby="polls" className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="polls" className="text-section">
+          Polls
+        </h2>
+        {mayCreate && (
+          <Button asChild>
+            <Link to={`/communities/${community.id}/polls/new`}>
+              <Plus aria-hidden="true" />
+              New poll
+            </Link>
+          </Button>
+        )}
+      </div>
+      {polls.data ? (
+        polls.data.length > 0 ? (
+          <PollSummary poll={polls.data[0]} />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No open polls. {mayCreate ? 'Ask your crew something.' : 'The owner or an admin can create one.'}
+          </p>
+        )
+      ) : polls.error ? (
+        <ErrorCard message={polls.error.message} onRetry={() => void polls.refetch()} />
+      ) : (
+        <ListLoading />
+      )}
+      <Button asChild variant="outline">
+        <Link to="/polls">Open polls</Link>
+      </Button>
     </Card>
   )
 }

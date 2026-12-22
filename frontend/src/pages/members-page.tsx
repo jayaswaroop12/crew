@@ -119,7 +119,7 @@ function LeaveOrDelete() {
     onSuccess: () => {
       toast.success(isOwner ? `${name} was deleted` : `You left ${name}`)
       void navigate('/dashboard', { replace: true })
-      for (const queryKey of [keys.community(id), keys.communities, keys.myEvents]) {
+      for (const queryKey of [keys.community(id), keys.communities, keys.mine]) {
         queryClient.removeQueries({ queryKey })
       }
     },
@@ -136,8 +136,8 @@ function LeaveOrDelete() {
         title={isOwner ? `Delete ${name}?` : `Leave ${name}?`}
         description={
           isOwner
-            ? 'All its members, events and activity are deleted for good. This cannot be undone.'
-            : 'You lose access at once, and your answers to upcoming events are deleted. You need an invite link to come back.'
+            ? 'All its members, events, polls and activity are deleted for good. This cannot be undone.'
+            : 'You lose access at once. Your answers to upcoming events and your votes in open polls are deleted. You need an invite link to come back.'
         }
         confirmLabel={action}
         onConfirm={() => goAway.mutate()}

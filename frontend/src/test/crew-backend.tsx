@@ -15,6 +15,22 @@ export const trek = {
   rsvpCounts: { going: 1, maybe: 0, notGoing: 0 },
   myRsvp: null,
 }
+export const weekend = {
+  id: 5,
+  communityId: 7,
+  communityName: 'Trekkers',
+  question: 'Where to?',
+  multipleChoice: false,
+  anonymous: false,
+  deadline: soon,
+  createdBy: 'Olga Owner',
+  voterCount: 4,
+  options: [
+    { id: 51, label: 'Goa', votes: 3, voters: null },
+    { id: 52, label: 'Ooty', votes: 1, voters: null },
+  ],
+  myOptionIds: [] as number[],
+}
 export const people = [
   { userId: 2, name: 'Olga Owner', email: 'olga@example.com', role: 'OWNER', joinedAt: soon },
   { userId: 3, name: 'Adam Admin', email: 'adam@example.com', role: 'ADMIN', joinedAt: soon },
@@ -49,6 +65,9 @@ export function backendAs(role: Role, extra: Parameters<typeof fakeBackend>[0] =
     'GET /api/communities/7/activity': () => ({
       body: { items: [{ id: 1, userName: 'Mina Member', action: 'joined the community', createdAt: soon }] },
     }),
+    'GET /api/me/polls': () => ({ body: [weekend, { ...weekend, id: 4, question: 'Last trip?', deadline: '2020-01-01T00:00:00Z' }] }),
+    'GET /api/communities/7/polls': () => ({ body: [weekend] }),
+    'GET /api/communities/7/polls/5': () => ({ body: weekend }),
     ...extra,
   })
 }

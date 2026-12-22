@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { CrewEvent, EventInput } from '@/lib/crew-api'
+import { chooseFuture, toDateAndTime, toIso } from '@/lib/date-time'
 
 export type EventFields = {
   title: string
@@ -8,20 +9,6 @@ export type EventFields = {
   date: string // 2027-01-10, as the browser's date field gives it
   time: string // 09:00
   budget: string
-}
-
-/** The browser reads a date and time without a zone in the user's own time zone. */
-const toMoment = (fields: { date: string; time: string }) => new Date(`${fields.date}T${fields.time}`)
-
-const twoDigits = (value: number) => String(value).padStart(2, '0')
-
-/** Splits a moment in world time (UTC) into the user's local date and time. */
-function toDateAndTime(iso: string) {
-  const moment = new Date(iso)
-  return {
-    date: `${moment.getFullYear()}-${twoDigits(moment.getMonth() + 1)}-${twoDigits(moment.getDate())}`,
-    time: `${twoDigits(moment.getHours())}:${twoDigits(moment.getMinutes())}`,
-  }
 }
 
 export function toFields(event?: CrewEvent): EventFields {
@@ -33,12 +20,6 @@ export function toFields(event?: CrewEvent): EventFields {
     ...toDateAndTime(event.eventDate),
     budget: event.budget === null ? '' : String(event.budget),
   }
-}
-
-const keepsDate = (fields: { date: string; time: string }, event?: CrewEvent) => {
-  if (!event) return false
-  const old = toDateAndTime(event.eventDate)
-  return fields.date === old.date && fields.time === old.time
 }
 
 /** The same limits as the backend. The text of a past event may be fixed if its date stays the same. */
@@ -55,22 +36,14 @@ export const eventSchema = (event?: CrewEvent) =>
         .trim()
         .regex(/^(\d{1,10}(\.\d{1,2})?)?$/, 'Enter an amount such as 1500 or 1500.50'),
     })
-    .refine((fields) => keepsDate(fields, event) || toMoment(fields) > new Date(), {
-      path: ['date'],
-      message: 'Choose a date and time in the future',
-      // Show this together with the other messages, not only after they are fixed.
-      when: ({ value }) => {
-        const fields = value as Partial<EventFields>
-        return Boolean(fields.date && fields.time)
-      },
-    })
+    .refine(...chooseFuture(event?.eventDate))
 
 export function toEventInput(fields: EventFields, event?: CrewEvent): EventInput {
   return {
     title: fields.title,
     description: fields.description,
     venue: fields.venue,
-    eventDate: event && keepsDate(fields, event) ? event.eventDate : toMoment(fields).toISOString(),
+    eventDate: toIso(fields, event?.eventDate),
     budget: fields.budget === '' ? null : Number(fields.budget),
   }
 }

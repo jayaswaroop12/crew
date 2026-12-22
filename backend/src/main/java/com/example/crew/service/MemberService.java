@@ -7,6 +7,7 @@ import com.example.crew.exception.ForbiddenException;
 import com.example.crew.exception.InvalidFieldException;
 import com.example.crew.exception.NotFoundException;
 import com.example.crew.repository.CommunityMemberRepository;
+import com.example.crew.repository.PollVoteRepository;
 import com.example.crew.repository.RsvpRepository;
 import java.time.Instant;
 import java.util.Comparator;
@@ -20,13 +21,15 @@ public class MemberService {
 
     private final CommunityMemberRepository members;
     private final RsvpRepository rsvps;
+    private final PollVoteRepository pollVotes;
     private final CommunityAccessService access;
     private final ActivityService activity;
 
-    public MemberService(CommunityMemberRepository members, RsvpRepository rsvps, CommunityAccessService access,
-            ActivityService activity) {
+    public MemberService(CommunityMemberRepository members, RsvpRepository rsvps, PollVoteRepository pollVotes,
+            CommunityAccessService access, ActivityService activity) {
         this.members = members;
         this.rsvps = rsvps;
+        this.pollVotes = pollVotes;
         this.access = access;
         this.activity = activity;
     }
@@ -87,9 +90,13 @@ public class MemberService {
         activity.record(member.getCommunity(), member.getUser(), "left the community");
     }
 
-    /** Also removes answers to upcoming events, so the number of guests stays correct. */
+    /** Also removes answers to upcoming events and votes in open polls, so only members are counted. */
     private void deleteMembership(CommunityMember member) {
-        rsvps.deleteUpcoming(member.getCommunity().getId(), member.getUser().getId(), Instant.now());
+        Long communityId = member.getCommunity().getId();
+        Long userId = member.getUser().getId();
+        Instant now = Instant.now();
+        rsvps.deleteUpcoming(communityId, userId, now);
+        pollVotes.deleteFromOpenPolls(communityId, userId, now);
         members.delete(member);
     }
 

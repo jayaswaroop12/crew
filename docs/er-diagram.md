@@ -1,6 +1,6 @@
 # ER Diagram
 
-PostgreSQL tables after Day 2 (Flyway migrations V1 to V3). All ids are `BIGINT` numbers created by
+PostgreSQL tables after Day 23 (Flyway migrations V1 to V4). All ids are `BIGINT` numbers created by
 PostgreSQL. All times are stored with a time zone.
 
 ```mermaid
@@ -15,6 +15,11 @@ erDiagram
     users ||--o{ rsvps : "answers"
     communities ||--o{ activity_log : "records"
     users ||--o{ activity_log : "performs"
+    communities ||--o{ polls : "asks"
+    users ||--o{ polls : "creates"
+    polls ||--|{ poll_options : "offers"
+    poll_options ||--o{ poll_votes : "receives"
+    users ||--o{ poll_votes : "casts"
 
     users {
         bigint id PK
@@ -71,6 +76,29 @@ erDiagram
         varchar action
         timestamptz created_at
     }
+    polls {
+        bigint id PK
+        bigint community_id FK
+        varchar question
+        boolean multiple_choice
+        boolean anonymous
+        timestamptz deadline
+        bigint created_by FK
+        timestamptz created_at
+    }
+    poll_options {
+        bigint id PK
+        bigint poll_id FK
+        varchar label
+        integer position "0 is the first option"
+    }
+    poll_votes {
+        bigint id PK
+        bigint poll_id FK
+        bigint option_id FK
+        bigint user_id FK "never shown for anonymous polls"
+        timestamptz created_at
+    }
 ```
 
 `PK` = primary key, `FK` = foreign key, `UK` = unique. `||--o{` means one to many.
@@ -83,6 +111,8 @@ erDiagram
 | A user joins a community only once | Unique `community_id` + `user_id` |
 | At most one OWNER per community | Partial unique index where `role = 'OWNER'` |
 | One RSVP per user per event | Unique `event_id` + `user_id` |
+| A person can choose an option only once | Unique `option_id` + `user_id` |
+| A vote belongs to an option of the same poll | Foreign key on `option_id` + `poll_id` |
 | Only valid roles and RSVP answers | Check constraints |
 | Budget cannot be negative | Check constraint |
-| Deleting a community deletes its members, events, RSVPs and activity | `ON DELETE CASCADE` |
+| Deleting a community deletes its members, events, RSVPs, polls, votes and activity | `ON DELETE CASCADE` |

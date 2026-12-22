@@ -9,6 +9,9 @@ import com.example.crew.entity.Community;
 import com.example.crew.entity.CommunityMember;
 import com.example.crew.entity.CommunityRole;
 import com.example.crew.entity.Event;
+import com.example.crew.entity.Poll;
+import com.example.crew.entity.PollOption;
+import com.example.crew.entity.PollVote;
 import com.example.crew.entity.RefreshToken;
 import com.example.crew.entity.Rsvp;
 import com.example.crew.entity.RsvpStatus;
@@ -16,6 +19,7 @@ import com.example.crew.entity.User;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +43,8 @@ class RepositoryTest {
     @Autowired private CommunityMemberRepository members;
     @Autowired private EventRepository events;
     @Autowired private RsvpRepository rsvps;
+    @Autowired private PollRepository polls;
+    @Autowired private PollVoteRepository votes;
     @Autowired private ActivityLogRepository activityLog;
 
     private User asha;
@@ -152,6 +158,35 @@ class RepositoryTest {
         assertThatThrownBy(() -> rsvps.saveAndFlush(new Rsvp(event, asha, RsvpStatus.NOT_GOING)))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("uq_rsvps_event_user");
+    }
+
+    // ---- Polls ----
+
+    @Test
+    void keepsOptionsInOrderAndRejectsWrongVotes() {
+        Poll trip = polls.saveAndFlush(newPoll("Trip?"));
+        Poll food = polls.saveAndFlush(newPoll("Food?"));
+        entityManager.clear();
+        assertThat(polls.findById(trip.getId()).orElseThrow().getOptions()).extracting(PollOption::getLabel)
+                .containsExactly("B", "A");
+
+        assertThatThrownBy(() -> votes.saveAndFlush(new PollVote(trip, food.getOptions().getFirst(), ravi)))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("fk_poll_votes_option");
+    }
+
+    @Test
+    void rejectsTheSameChoiceTwice() {
+        Poll trip = polls.saveAndFlush(newPoll("Trip?"));
+        votes.saveAndFlush(new PollVote(trip, trip.getOptions().getFirst(), ravi));
+
+        assertThatThrownBy(() -> votes.saveAndFlush(new PollVote(trip, trip.getOptions().getFirst(), ravi)))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("uq_poll_votes_option_user");
+    }
+
+    private Poll newPoll(String question) {
+        return new Poll(trekkers, asha, question, List.of("B", "A"), false, false, TOMORROW);
     }
 
     @Test

@@ -21,6 +21,9 @@ const EventFormPage = lazy(() => import('@/pages/event-form-page').then((file) =
 const EventsPage = lazy(() => import('@/pages/events-page').then((file) => ({ default: file.EventsPage })))
 const JoinPage = lazy(() => import('@/pages/join-page').then((file) => ({ default: file.JoinPage })))
 const MembersPage = lazy(() => import('@/pages/members-page').then((file) => ({ default: file.MembersPage })))
+const PollFormPage = lazy(() => import('@/pages/poll-form-page').then((file) => ({ default: file.PollFormPage })))
+const PollPage = lazy(() => import('@/pages/poll-page').then((file) => ({ default: file.PollPage })))
+const PollsPage = lazy(() => import('@/pages/polls-page').then((file) => ({ default: file.PollsPage })))
 const NotFoundPage = lazy(() => import('@/pages/not-found-page').then((file) => ({ default: file.NotFoundPage })))
 
 /** Tries once more after a connection or server problem. Asking again does not help with a 403 or 404. */
@@ -57,10 +60,13 @@ function App() {
                   <Route path="events/new" element={<EventFormPage mode="create" />} />
                   <Route path="events/:eventId" element={<EventDetailsPage />} />
                   <Route path="events/:eventId/edit" element={<EventFormPage mode="edit" />} />
+                  <Route path="polls/new" element={<PollFormPage mode="create" />} />
+                  <Route path="polls/:pollId" element={<PollPage />} />
+                  <Route path="polls/:pollId/edit" element={<PollFormPage mode="edit" />} />
                 </Route>
                 <Route path="/join/:code" element={<JoinPage />} />
                 <Route path="/events" element={<EventsPage />} />
-                <Route path="/polls" element={<ComingSoonPage title="Polls" />} />
+                <Route path="/polls" element={<PollsPage />} />
                 <Route path="/expenses" element={<ComingSoonPage title="Expenses" />} />
                 <Route path="/notifications" element={<ComingSoonPage title="Notifications" />} />
               </Route>
