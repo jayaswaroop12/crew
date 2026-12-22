@@ -1,6 +1,6 @@
 # ER Diagram
 
-PostgreSQL tables after Day 23 (Flyway migrations V1 to V4). All ids are `BIGINT` numbers created by
+PostgreSQL tables after Day 26 (Flyway migrations V1 to V5). All ids are `BIGINT` numbers created by
 PostgreSQL. All times are stored with a time zone.
 
 ```mermaid
@@ -20,6 +20,12 @@ erDiagram
     polls ||--|{ poll_options : "offers"
     poll_options ||--o{ poll_votes : "receives"
     users ||--o{ poll_votes : "casts"
+    communities ||--o{ expenses : "shares"
+    users ||--o{ expenses : "pays"
+    expenses ||--|{ expense_splits : "is split into"
+    users ||--o{ expense_splits : "carries"
+    communities ||--o{ settlements : "records"
+    users ||--o{ settlements : "pays or receives"
 
     users {
         bigint id PK
@@ -99,9 +105,41 @@ erDiagram
         bigint user_id FK "never shown for anonymous polls"
         timestamptz created_at
     }
+    expenses {
+        bigint id PK
+        bigint community_id FK
+        varchar title
+        numeric amount "rupees and paise"
+        bigint paid_by FK
+        date expense_date
+        varchar split_type "EQUAL, EXACT or PERCENT"
+        bigint created_by FK
+        timestamptz created_at
+    }
+    expense_splits {
+        bigint id PK
+        bigint expense_id FK
+        bigint user_id FK
+        numeric amount "this person's share"
+        numeric percentage "only for PERCENT"
+    }
+    settlements {
+        bigint id PK
+        bigint community_id FK
+        bigint from_user FK "who paid"
+        bigint to_user FK "who received"
+        numeric amount
+        timestamptz created_at
+    }
 ```
 
 `PK` = primary key, `FK` = foreign key, `UK` = unique. `||--o{` means one to many.
+
+## Balances are calculated, not stored
+
+`balance_entries` is a **view**: a saved query that looks like a table. It lists every plus and minus of a person:
+what they paid, minus their shares, plus what they paid back, minus what they received. The sum is the balance.
+Because nothing is stored twice, a balance can never be out of date.
 
 ## Rules enforced by the database
 
@@ -113,6 +151,8 @@ erDiagram
 | One RSVP per user per event | Unique `event_id` + `user_id` |
 | A person can choose an option only once | Unique `option_id` + `user_id` |
 | A vote belongs to an option of the same poll | Foreign key on `option_id` + `poll_id` |
-| Only valid roles and RSVP answers | Check constraints |
-| Budget cannot be negative | Check constraint |
-| Deleting a community deletes its members, events, RSVPs, polls, votes and activity | `ON DELETE CASCADE` |
+| A person has only one share of an expense | Unique `expense_id` + `user_id` |
+| Nobody can pay themselves | Check constraint on `from_user` and `to_user` |
+| Only valid roles, RSVP answers and split types | Check constraints |
+| Expenses and payments are more than zero; budgets and shares are not negative | Check constraints |
+| Deleting a community deletes its members, events, RSVPs, polls, votes, expenses, payments and activity | `ON DELETE CASCADE` |

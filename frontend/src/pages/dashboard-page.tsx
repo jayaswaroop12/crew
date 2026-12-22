@@ -10,24 +10,29 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { UpcomingEventItem } from '@/components/upcoming-event-item'
 import { crewApi, keys, type UpcomingEvent } from '@/lib/crew-api'
+import { formatMoney } from '@/lib/format'
+import { sumMoney } from '@/lib/money'
 import { isOpen } from '@/lib/polls'
+import { cn } from '@/lib/utils'
 
 export function DashboardPage() {
   const { user } = useAuth()
   const communities = useQuery({ queryKey: keys.communities, queryFn: crewApi.communities })
   const events = useQuery({ queryKey: keys.myEvents, queryFn: crewApi.myUpcomingEvents })
   const polls = useQuery({ queryKey: keys.myPolls, queryFn: crewApi.myPolls })
-  const error = communities.error ?? events.error ?? polls.error
+  const balances = useQuery({ queryKey: keys.myBalances, queryFn: crewApi.myBalances })
+  const error = communities.error ?? events.error ?? polls.error ?? balances.error
 
   let content: ReactNode
-  if (communities.data && events.data && polls.data) {
+  if (communities.data && events.data && polls.data && balances.data) {
+    const owed = sumMoney(balances.data.map(({ balance }) => Math.max(balance, 0)))
     content = (
       <>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard label="Communities" value={communities.data.length} />
           <StatCard label="Upcoming events" value={events.data.length} />
           <StatCard label="Open polls" value={polls.data.filter((poll) => isOpen(poll)).length} />
-          <StatCard label="You are owed" />
+          <StatCard label="You are owed" value={formatMoney(owed)} green />
         </div>
         <div className="grid items-start gap-6 lg:grid-cols-3">
           <section aria-labelledby="my-communities" className="grid gap-4 lg:col-span-2">
@@ -54,6 +59,7 @@ export function DashboardPage() {
           void communities.refetch()
           void events.refetch()
           void polls.refetch()
+          void balances.refetch()
         }}
       />
     )
@@ -73,16 +79,11 @@ export function DashboardPage() {
   )
 }
 
-/** Without a value, the card belongs to a feature that is not built yet. */
-function StatCard({ label, value }: { label: string; value?: number }) {
+function StatCard({ label, value, green }: { label: string; value: number | string; green?: boolean }) {
   return (
     <Card>
       <p className="text-small font-medium text-muted-foreground">{label}</p>
-      {value === undefined ? (
-        <p className="mt-2 text-sm text-muted-foreground">Coming soon</p>
-      ) : (
-        <p className="mt-1 font-heading text-2xl font-bold">{value}</p>
-      )}
+      <p className={cn('mt-1 font-heading text-2xl font-bold wrap-anywhere', green && 'text-success')}>{value}</p>
     </Card>
   )
 }

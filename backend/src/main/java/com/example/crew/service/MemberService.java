@@ -22,14 +22,16 @@ public class MemberService {
     private final CommunityMemberRepository members;
     private final RsvpRepository rsvps;
     private final PollVoteRepository pollVotes;
+    private final BalanceService balances;
     private final CommunityAccessService access;
     private final ActivityService activity;
 
     public MemberService(CommunityMemberRepository members, RsvpRepository rsvps, PollVoteRepository pollVotes,
-            CommunityAccessService access, ActivityService activity) {
+            BalanceService balances, CommunityAccessService access, ActivityService activity) {
         this.members = members;
         this.rsvps = rsvps;
         this.pollVotes = pollVotes;
+        this.balances = balances;
         this.access = access;
         this.activity = activity;
     }
@@ -64,10 +66,14 @@ public class MemberService {
         return MemberResponse.from(target, true);
     }
 
-    /** The owner can remove anyone else. An admin can remove only normal members. */
+    /**
+     * The owner can remove anyone else. An admin can remove only normal members.
+     * A debt does not protect anyone from being removed. It stays visible until it is settled.
+     */
     @Transactional
     public void remove(Long communityId, Long userId, Long targetUserId) {
         CommunityMember actor = access.requireAdmin(communityId, userId);
+        balances.lock(communityId); // nobody can add an expense with this person at the same moment
         CommunityMember target = requireTarget(communityId, targetUserId);
         if (target.getRole() == CommunityRole.OWNER) {
             throw new ForbiddenException("The owner cannot be removed");
@@ -79,13 +85,15 @@ public class MemberService {
         activity.record(actor.getCommunity(), actor.getUser(), "removed " + target.getUser().getName());
     }
 
-    /** Anyone except the owner can leave. */
+    /** Anyone except the owner can leave, but only after settling up. */
     @Transactional
     public void leave(Long communityId, Long userId) {
         CommunityMember member = access.requireMember(communityId, userId);
         if (member.getRole() == CommunityRole.OWNER) {
             throw new ForbiddenException("The owner cannot leave. Delete the community instead.");
         }
+        balances.lock(communityId);
+        balances.requireSettled(communityId, userId);
         deleteMembership(member);
         activity.record(member.getCommunity(), member.getUser(), "left the community");
     }

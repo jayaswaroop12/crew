@@ -13,11 +13,15 @@ import { ApiError } from '@/lib/api'
 const AuthPage = lazy(() => import('@/pages/auth-page').then((file) => ({ default: file.AuthPage })))
 const ComingSoonPage = lazy(() => import('@/pages/coming-soon-page').then((file) => ({ default: file.ComingSoonPage })))
 const CommunitiesPage = lazy(() => import('@/pages/communities-page').then((file) => ({ default: file.CommunitiesPage })))
+const CommunityExpensesPage = lazy(() => import('@/pages/community-expenses-page').then((file) => ({ default: file.CommunityExpensesPage })))
 const CommunityLayout = lazy(() => import('@/pages/community-layout').then((file) => ({ default: file.CommunityLayout })))
 const CommunityPage = lazy(() => import('@/pages/community-page').then((file) => ({ default: file.CommunityPage })))
 const DashboardPage = lazy(() => import('@/pages/dashboard-page').then((file) => ({ default: file.DashboardPage })))
 const EventDetailsPage = lazy(() => import('@/pages/event-details-page').then((file) => ({ default: file.EventDetailsPage })))
 const EventFormPage = lazy(() => import('@/pages/event-form-page').then((file) => ({ default: file.EventFormPage })))
+const ExpenseFormPage = lazy(() => import('@/pages/expense-form-page').then((file) => ({ default: file.ExpenseFormPage })))
+const ExpensePage = lazy(() => import('@/pages/expense-page').then((file) => ({ default: file.ExpensePage })))
+const ExpensesPage = lazy(() => import('@/pages/expenses-page').then((file) => ({ default: file.ExpensesPage })))
 const EventsPage = lazy(() => import('@/pages/events-page').then((file) => ({ default: file.EventsPage })))
 const JoinPage = lazy(() => import('@/pages/join-page').then((file) => ({ default: file.JoinPage })))
 const MembersPage = lazy(() => import('@/pages/members-page').then((file) => ({ default: file.MembersPage })))
@@ -63,11 +67,15 @@ function App() {
                   <Route path="polls/new" element={<PollFormPage mode="create" />} />
                   <Route path="polls/:pollId" element={<PollPage />} />
                   <Route path="polls/:pollId/edit" element={<PollFormPage mode="edit" />} />
+                  <Route path="expenses" element={<CommunityExpensesPage />} />
+                  <Route path="expenses/new" element={<ExpenseFormPage mode="create" />} />
+                  <Route path="expenses/:expenseId" element={<ExpensePage />} />
+                  <Route path="expenses/:expenseId/edit" element={<ExpenseFormPage mode="edit" />} />
                 </Route>
                 <Route path="/join/:code" element={<JoinPage />} />
                 <Route path="/events" element={<EventsPage />} />
                 <Route path="/polls" element={<PollsPage />} />
-                <Route path="/expenses" element={<ComingSoonPage title="Expenses" />} />
+                <Route path="/expenses" element={<ExpensesPage />} />
                 <Route path="/notifications" element={<ComingSoonPage title="Notifications" />} />
               </Route>
               <Route path="*" element={<NotFoundPage />} />

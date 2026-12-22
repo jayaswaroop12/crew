@@ -1,9 +1,11 @@
 package com.example.crew.controller;
 
+import com.example.crew.dto.MyBalanceResponse;
 import com.example.crew.dto.PollResponse;
 import com.example.crew.dto.UpcomingEventResponse;
 import com.example.crew.dto.UserResponse;
 import com.example.crew.security.CurrentUserId;
+import com.example.crew.service.BalanceService;
 import com.example.crew.service.EventService;
 import com.example.crew.service.PollService;
 import com.example.crew.service.UserService;
@@ -23,11 +25,14 @@ public class UserController {
     private final UserService userService;
     private final EventService eventService;
     private final PollService pollService;
+    private final BalanceService balanceService;
 
-    public UserController(UserService userService, EventService eventService, PollService pollService) {
+    public UserController(UserService userService, EventService eventService, PollService pollService,
+            BalanceService balanceService) {
         this.userService = userService;
         this.eventService = eventService;
         this.pollService = pollService;
+        this.balanceService = balanceService;
     }
 
     @Operation(summary = "Show my own details")
@@ -46,5 +51,11 @@ public class UserController {
     @GetMapping("/polls")
     public List<PollResponse> myPolls(@CurrentUserId Long userId) {
         return pollService.listMine(userId);
+    }
+
+    @Operation(summary = "Show my balance in each of my communities")
+    @GetMapping("/balances")
+    public List<MyBalanceResponse> myBalances(@CurrentUserId Long userId) {
+        return balanceService.listMine(userId);
     }
 }

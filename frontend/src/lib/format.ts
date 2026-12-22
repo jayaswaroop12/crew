@@ -13,7 +13,8 @@ const dateTime = new Intl.DateTimeFormat('en-IN', {
   hour: 'numeric',
   minute: '2-digit',
 })
-const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 })
+// ₹500 without paise, but ₹33.50 and not ₹33.5
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', trailingZeroDisplay: 'stripIfInteger' })
 
 export const formatMonth = (iso: string) => month.format(new Date(iso))
 export const formatDay = (iso: string) => day.format(new Date(iso))

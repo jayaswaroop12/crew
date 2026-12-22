@@ -21,7 +21,7 @@ const roleCards: { role: string; can: string[] }[] = [
   { role: 'Owner', can: ['Do everything an admin can', 'Promote and demote admins', 'Delete the community'] },
   {
     role: 'Admin',
-    can: ['Remove members', 'Create, edit and delete events and polls', 'Share and renew the invite link'],
+    can: ['Remove members', 'Create, edit and delete events and polls', 'Edit and delete any expense', 'Share and renew the invite link'],
   },
   { role: 'Member', can: ['See members and events', 'RSVP, vote and add expenses', 'Leave the community'] },
 ]
@@ -136,8 +136,8 @@ function LeaveOrDelete() {
         title={isOwner ? `Delete ${name}?` : `Leave ${name}?`}
         description={
           isOwner
-            ? 'All its members, events, polls and activity are deleted for good. This cannot be undone.'
-            : 'You lose access at once. Your answers to upcoming events and your votes in open polls are deleted. You need an invite link to come back.'
+            ? 'All its members, events, polls, expenses and activity are deleted for good. This cannot be undone.'
+            : 'Your balance must be zero. You lose access at once. Your answers to upcoming events and your votes in open polls are deleted. You need an invite link to come back.'
         }
         confirmLabel={action}
         onConfirm={() => goAway.mutate()}
@@ -248,7 +248,7 @@ function MembersTable({ members }: { members: Member[] }) {
         open={toRemove !== null}
         onClose={() => setToRemove(null)}
         title={`Remove ${toRemove?.name ?? 'member'}?`}
-        description="They lose access at once, and their answers to upcoming events are deleted. Then create a new invite link, or they could join again with the old one."
+        description="They lose access at once, and their answers to upcoming events are deleted. Money they owe or get back stays visible until it is settled. Then create a new invite link, or they could join again with the old one."
         confirmLabel="Remove member"
         onConfirm={() => toRemove && remove.mutate(toRemove)}
         pending={remove.isPending}

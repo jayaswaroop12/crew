@@ -63,6 +63,41 @@ export type PollInput = {
   anonymous: boolean
   deadline: string
 }
+export type SplitType = 'EQUAL' | 'EXACT' | 'PERCENT'
+export type Expense = {
+  id: number
+  title: string
+  amount: number
+  paidById: number
+  paidBy: string
+  expenseDate: string // a day without a time, for example 2027-01-10
+  splitType: SplitType
+  shares: { userId: number; name: string; amount: number; percentage: number | null }[]
+  createdBy: string
+  createdAt: string
+  mayEdit: boolean
+}
+export type ExpenseInput = {
+  title: string
+  amount: number
+  paidById: number
+  expenseDate: string
+  splitType: SplitType
+  shares: { userId: number; value?: number }[] // rupees or a percentage; none for EQUAL
+}
+// A balance above zero means "gets money back", below zero means "owes money".
+export type PersonBalance = { userId: number; name: string; balance: number; left: boolean }
+export type SuggestedPayment = {
+  fromUserId: number
+  from: string
+  toUserId: number
+  to: string
+  amount: number
+  mayConfirm: boolean
+}
+export type Balances = { people: PersonBalance[]; payments: SuggestedPayment[] }
+export type Settlement = Omit<SuggestedPayment, 'mayConfirm'> & { id: number; createdAt: string; mayUndo: boolean }
+export type MyBalance = { communityId: number; communityName: string; balance: number }
 export type Activity = { id: number; userName: string; action: string; createdAt: string }
 export type CreateCommunityInput = { name: string; description: string }
 
@@ -114,6 +149,23 @@ export const crewApi = {
     request<Poll>(`/api/communities/${id}/polls/${pollId}/vote`, { method: 'PUT', body: { optionIds } }),
   myPolls: () => request<Poll[]>('/api/me/polls'),
 
+  expenses: (id: number) => request<Expense[]>(`/api/communities/${id}/expenses`),
+  expense: (id: number, expenseId: string) =>
+    request<Expense>(`/api/communities/${id}/expenses/${encodeURIComponent(expenseId)}`),
+  createExpense: (id: number, body: ExpenseInput) =>
+    request<Expense>(`/api/communities/${id}/expenses`, { method: 'POST', body }),
+  updateExpense: (id: number, expenseId: number, body: ExpenseInput) =>
+    request<Expense>(`/api/communities/${id}/expenses/${expenseId}`, { method: 'PUT', body }),
+  deleteExpense: (id: number, expenseId: number) =>
+    request<void>(`/api/communities/${id}/expenses/${expenseId}`, { method: 'DELETE' }),
+  balances: (id: number) => request<Balances>(`/api/communities/${id}/balances`),
+  settlements: (id: number) => request<Settlement[]>(`/api/communities/${id}/settlements`),
+  settle: (id: number, body: { fromUserId: number; toUserId: number; amount: number }) =>
+    request<Settlement>(`/api/communities/${id}/settlements`, { method: 'POST', body }),
+  undoSettlement: (id: number, settlementId: number) =>
+    request<void>(`/api/communities/${id}/settlements/${settlementId}`, { method: 'DELETE' }),
+  myBalances: () => request<MyBalance[]>('/api/me/balances'),
+
   activity: (id: number) => request<{ items: Activity[] }>(`/api/communities/${id}/activity`),
 }
 
@@ -124,6 +176,7 @@ export const keys = {
   mine: ['mine'],
   myEvents: ['mine', 'events'],
   myPolls: ['mine', 'polls'],
+  myBalances: ['mine', 'balances'],
   community: (id: number | string) => ['community', String(id)],
   members: (id: number) => ['community', String(id), 'members'],
   events: (id: number) => ['community', String(id), 'events'],
@@ -131,5 +184,9 @@ export const keys = {
   attendees: (id: number, eventId: number) => ['community', String(id), 'event', String(eventId), 'attendees'],
   polls: (id: number) => ['community', String(id), 'polls'],
   poll: (id: number, pollId: number | string) => ['community', String(id), 'poll', String(pollId)],
+  expenses: (id: number) => ['community', String(id), 'expenses'],
+  expense: (id: number, expenseId: number | string) => ['community', String(id), 'expense', String(expenseId)],
+  balances: (id: number) => ['community', String(id), 'balances'],
+  settlements: (id: number) => ['community', String(id), 'settlements'],
   activity: (id: number) => ['community', String(id), 'activity'],
 }

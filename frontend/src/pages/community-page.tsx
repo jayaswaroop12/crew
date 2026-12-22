@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { PollSummary } from '@/components/poll-summary'
 import { Link } from 'react-router'
+import { useAuth } from '@/auth/auth-context'
 import { CopyInviteButton } from '@/components/copy-invite-button'
 import { EventCard } from '@/components/event-card'
 import { ErrorCard } from '@/components/page-states'
@@ -11,10 +12,11 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { crewApi, keys, type Community } from '@/lib/crew-api'
-import { formatDateTime, plural, roleNames } from '@/lib/format'
+import { formatDateTime, formatMoney, plural, roleNames } from '@/lib/format'
 import { inviteLink } from '@/lib/invite'
 import { isOpen, LIVE, useNow } from '@/lib/polls'
 import { useCommunity } from '@/lib/use-community'
+import { cn } from '@/lib/utils'
 
 export function CommunityPage() {
   const community = useCommunity()
@@ -29,12 +31,7 @@ export function CommunityPage() {
         </div>
         <div className="grid gap-6">
           <PollCard community={community} />
-          <ComingSoonCard
-            title="Balances"
-            text="Shared expenses and balances are coming soon."
-            to="/expenses"
-            button="Open expenses"
-          />
+          <BalancesCard community={community} />
         </div>
       </div>
     </div>
@@ -189,6 +186,46 @@ function PollCard({ community }: { community: Community }) {
   )
 }
 
+/** Only the payments that concern me: green is money for me, red is money that I owe. */
+function BalancesCard({ community }: { community: Community }) {
+  const { user } = useAuth()
+  const balances = useQuery({ queryKey: keys.balances(community.id), queryFn: () => crewApi.balances(community.id) })
+  const mine = balances.data?.payments.filter((one) => one.toUserId === user?.id || one.fromUserId === user?.id)
+  return (
+    <Card aria-labelledby="balances" className="grid gap-4">
+      <h2 id="balances" className="text-section">
+        Balances
+      </h2>
+      {mine ? (
+        mine.length > 0 ? (
+          <ul className="grid gap-2 text-sm">
+            {mine.map((payment) => {
+              const forMe = payment.toUserId === user?.id
+              return (
+                <li key={`${payment.fromUserId}-${payment.toUserId}`} className="flex justify-between gap-3">
+                  <span className="min-w-0 wrap-anywhere">{forMe ? `${payment.from} owes you` : `You owe ${payment.to}`}</span>
+                  <span className={cn('shrink-0 font-semibold', forMe ? 'text-success' : 'text-destructive')}>
+                    {formatMoney(payment.amount)}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">You are settled up.</p>
+        )
+      ) : balances.error ? (
+        <ErrorCard message={balances.error.message} onRetry={() => void balances.refetch()} />
+      ) : (
+        <ListLoading />
+      )}
+      <Button asChild variant="outline">
+        <Link to={`/communities/${community.id}/expenses`}>Open expenses</Link>
+      </Button>
+    </Card>
+  )
+}
+
 function RecentActivity({ community }: { community: Community }) {
   const activity = useQuery({ queryKey: keys.activity(community.id), queryFn: () => crewApi.activity(community.id) })
   return (
@@ -230,17 +267,5 @@ function ListLoading() {
       <Skeleton className="h-14" />
       <Skeleton className="h-14" />
     </div>
-  )
-}
-
-function ComingSoonCard({ title, text, to, button }: { title: string; text: string; to: string; button: string }) {
-  return (
-    <Card className="grid gap-3">
-      <h2 className="text-section">{title}</h2>
-      <p className="text-sm text-muted-foreground">{text}</p>
-      <Button asChild variant="outline">
-        <Link to={to}>{button}</Link>
-      </Button>
-    </Card>
   )
 }

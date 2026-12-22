@@ -1,6 +1,6 @@
 # Access Matrix
 
-Who may use each of the 33 API endpoints. The server checks these rules on every request, using the role
+Who may use each of the 43 API endpoints. The server checks these rules on every request, using the role
 stored in the database. The automated test `RoleAccessTest` calls every endpoint as every kind of user and
 fails if an answer is different or if an endpoint is missing from its table.
 
@@ -20,6 +20,7 @@ fails if an answer is different or if an endpoint is missing from its table.
 | `GET /api/me` | Yes | Yes | Yes | Yes | Login |
 | `GET /api/me/events` (only my own communities) | Yes | Yes | Yes | Yes | Login |
 | `GET /api/me/polls` (only my own communities) | Yes | Yes | Yes | Yes | Login |
+| `GET /api/me/balances` (only my own communities) | Yes | Yes | Yes | Yes | Login |
 
 ## Communities and invites
 
@@ -42,7 +43,7 @@ fails if an answer is different or if an endpoint is missing from its table.
 | `DELETE /api/communities/{id}/members/{memberId}`, target is a member | Yes | Yes | No | No | Login |
 | the same, target is an admin | Yes | No | No | No | Login |
 | the same, target is the owner | No | No | No | No | Login |
-| `DELETE /api/communities/{id}/members/me` (leave) | No | Yes | Yes | No | Login |
+| `DELETE /api/communities/{id}/members/me` (leave, only with a zero balance) | No | Yes | Yes | No | Login |
 
 ## Events, RSVPs and activity
 
@@ -68,6 +69,22 @@ fails if an answer is different or if an endpoint is missing from its table.
 | `DELETE /api/communities/{id}/polls/{pollId}` | Yes | Yes | No | No | Login |
 | `PUT /api/communities/{id}/polls/{pollId}/vote` | Yes | Yes | Yes | No | Login |
 
+## Expenses
+
+| Endpoint | Owner | Admin | Member | Outsider | Not logged in |
+|---|---|---|---|---|---|
+| `GET /api/communities/{id}/expenses` | Yes | Yes | Yes | No | Login |
+| `POST /api/communities/{id}/expenses` | Yes | Yes | Yes | No | Login |
+| `GET /api/communities/{id}/expenses/{expenseId}` | Yes | Yes | Yes | No | Login |
+| `PUT /api/communities/{id}/expenses/{expenseId}` | Yes | Yes | Only if they added it | No | Login |
+| `DELETE /api/communities/{id}/expenses/{expenseId}` | Yes | Yes | Only if they added it | No | Login |
+| `GET /api/communities/{id}/balances` | Yes | Yes | Yes | No | Login |
+| `GET /api/communities/{id}/settlements` | Yes | Yes | Yes | No | Login |
+| `POST /api/communities/{id}/settlements` (payment received) | Only the receiver | Only the receiver | Only the receiver | No | Login |
+| `DELETE /api/communities/{id}/settlements/{settlementId}` (undo) | Only the receiver | Only the receiver | Only the receiver | No | Login |
+
+If the receiver has left the community, the owner or an admin confirms and undoes that payment.
+
 ## Rules that go beyond the table
 
 - The owner cannot leave, be removed or be demoted, so a community always has an owner.
@@ -78,3 +95,6 @@ fails if an answer is different or if an endpoint is missing from its table.
 - No answer of the API shows who voted in an anonymous poll, not even to the owner.
 - After the first vote only the deadline of a poll can change, so nobody can switch the secrecy off later.
 - Votes count only until the deadline.
+- Nobody can confirm a payment that they owe, not even the owner, so nobody can delete their own debt.
+- A payment can never be more than the debt, also if two people click at the same moment.
+- Nobody can leave a community until their balance is zero. The balance of a removed person stays visible.

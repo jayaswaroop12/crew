@@ -8,11 +8,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.crew.entity.Community;
 import com.example.crew.entity.CommunityMember;
 import com.example.crew.entity.CommunityRole;
+import com.example.crew.entity.Expense;
+import com.example.crew.entity.Settlement;
+import com.example.crew.entity.SplitType;
 import com.example.crew.entity.User;
+import com.example.crew.repository.ExpenseRepository;
+import com.example.crew.repository.SettlementRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -27,6 +36,28 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  */
 class RoleAccessTest extends CommunityTestBase {
 
+    private Expense expense; // the owner paid 100 and shares it with target
+    private Settlement payment; // target gave the owner 20 back
+
+    @BeforeEach
+    @Override
+    void createSampleData() {
+        super.createSampleData();
+        expense = new Expense(community, owner);
+        BigDecimal half = new BigDecimal("50");
+        expense.update("Dinner", new BigDecimal("100"), owner, LocalDate.of(2026, 12, 20));
+        expense.share(SplitType.EQUAL, Map.of(owner.getId(), half, target.getId(), half), Map.of(),
+                Map.of(owner.getId(), owner, target.getId(), target));
+        expenses.save(expense);
+        payment = settlements.save(new Settlement(community, target, owner, new BigDecimal("20")));
+    }
+
+    @Override
+    protected String fill(String text) {
+        return text == null ? null : super.fill(text).replace("{expense}", expense.getId().toString())
+                .replace("{payment}", payment.getId().toString());
+    }
+
     /** Method | address | JSON body | status for owner | admin | member | outsider | no login. */
     private static final String TABLE = """
             GET    | /api/health                                |          | 200 | 200 | 200 | 200 | 200
@@ -37,6 +68,7 @@ class RoleAccessTest extends CommunityTestBase {
             GET    | /api/me                                    |          | 200 | 200 | 200 | 200 | 401
             GET    | /api/me/events                             |          | 200 | 200 | 200 | 200 | 401
             GET    | /api/me/polls                              |          | 200 | 200 | 200 | 200 | 401
+            GET    | /api/me/balances                           |          | 200 | 200 | 200 | 200 | 401
             POST   | /api/communities                           | NAME     | 201 | 201 | 201 | 201 | 401
             GET    | /api/communities                           |          | 200 | 200 | 200 | 200 | 401
             GET    | /api/communities/{id}                      |          | 200 | 200 | 200 | 403 | 401
@@ -63,10 +95,21 @@ class RoleAccessTest extends CommunityTestBase {
             PUT    | /api/communities/{id}/polls/{poll}         | POLL     | 200 | 200 | 403 | 403 | 401
             DELETE | /api/communities/{id}/polls/{poll}         |          | 204 | 204 | 403 | 403 | 401
             PUT    | /api/communities/{id}/polls/{poll}/vote    | VOTE     | 200 | 200 | 200 | 403 | 401
+            GET    | /api/communities/{id}/expenses             |          | 200 | 200 | 200 | 403 | 401
+            POST   | /api/communities/{id}/expenses             | EXPENSE  | 201 | 201 | 201 | 403 | 401
+            GET    | /api/communities/{id}/expenses/{expense}   |          | 200 | 200 | 200 | 403 | 401
+            PUT    | /api/communities/{id}/expenses/{expense}   | EXPENSE  | 200 | 200 | 403 | 403 | 401
+            DELETE | /api/communities/{id}/expenses/{expense}   |          | 204 | 204 | 403 | 403 | 401
+            GET    | /api/communities/{id}/balances             |          | 200 | 200 | 200 | 403 | 401
+            GET    | /api/communities/{id}/settlements          |          | 200 | 200 | 200 | 403 | 401
+            POST   | /api/communities/{id}/settlements          | PAYMENT  | 201 | 403 | 403 | 403 | 401
+            DELETE | /api/communities/{id}/settlements/{payment} |         | 204 | 403 | 403 | 403 | 401
             GET    | /api/communities/{id}/activity             |          | 200 | 200 | 200 | 403 | 401
             """;
 
     @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private ExpenseRepository expenses;
+    @Autowired private SettlementRepository settlements;
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -96,6 +139,7 @@ class RoleAccessTest extends CommunityTestBase {
                 .map(cells -> cells[0].strip() + " " + cells[1].strip()
                         .replaceAll("\\{(target|admin|owner)}", "{memberId}")
                         .replace("{event}", "{eventId}").replace("{poll}", "{pollId}")
+                        .replace("{expense}", "{expenseId}").replace("{payment}", "{settlementId}")
                         .replace("invite-1", "{code}"))
                 .collect(Collectors.toCollection(TreeSet::new));
 
@@ -107,7 +151,7 @@ class RoleAccessTest extends CommunityTestBase {
             }
         });
 
-        assertThat(inApp).hasSizeGreaterThanOrEqualTo(33);
+        assertThat(inApp).hasSizeGreaterThanOrEqualTo(43);
         assertThat(inTable).as("Add every new endpoint to TABLE").isEqualTo(inApp);
     }
 
@@ -168,6 +212,9 @@ class RoleAccessTest extends CommunityTestBase {
             case "EVENT" -> "{\"title\":\"Beach\",\"venue\":\"Marina\",\"eventDate\":\"2099-01-10T09:00:00Z\"}";
             case "POLL" -> "{\"question\":\"When?\",\"options\":[\"Sat\",\"Sun\"],\"multipleChoice\":false,"
                     + "\"anonymous\":true,\"deadline\":\"2099-01-10T09:00:00Z\"}";
+            case "EXPENSE" -> "{\"title\":\"Tea\",\"amount\":60,\"paidById\":{owner},\"expenseDate\":\"2026-12-20\","
+                    + "\"splitType\":\"EQUAL\",\"shares\":[{\"userId\":{owner}},{\"userId\":{target}}]}";
+            case "PAYMENT" -> "{\"fromUserId\":{target},\"toUserId\":{owner},\"amount\":10}";
             case "VOTE" -> "{\"optionIds\":[{option}]}";
             default -> throw new IllegalArgumentException("Unknown body: " + name);
         };

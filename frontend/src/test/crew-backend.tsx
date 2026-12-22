@@ -37,6 +37,47 @@ export const people = [
   { userId: 4, name: 'Mina Member', email: 'mina@example.com', role: 'MEMBER', joinedAt: soon },
 ]
 
+// Asha (user 1) paid 300 for three people, so Olga and Mina owe 100 each. Olga has already paid 40 back.
+export const dinner = {
+  id: 6,
+  title: 'Dinner',
+  amount: 300,
+  paidById: 1,
+  paidBy: 'Asha Rao',
+  expenseDate: '2026-12-20',
+  splitType: 'EQUAL',
+  shares: [
+    { userId: 1, name: 'Asha Rao', amount: 100, percentage: null },
+    { userId: 4, name: 'Mina Member', amount: 100, percentage: null },
+    { userId: 2, name: 'Olga Owner', amount: 100, percentage: null },
+  ],
+  createdBy: 'Mina Member',
+  createdAt: '2026-12-20T10:00:00Z',
+  mayEdit: false,
+}
+export const balances = {
+  people: [
+    { userId: 1, name: 'Asha Rao', balance: 160, left: false },
+    { userId: 3, name: 'Adam Admin', balance: 0, left: false },
+    { userId: 2, name: 'Olga Owner', balance: -60, left: false },
+    { userId: 4, name: 'Mina Member', balance: -100, left: true },
+  ],
+  payments: [
+    { fromUserId: 4, from: 'Mina Member', toUserId: 1, to: 'Asha Rao', amount: 100, mayConfirm: true },
+    { fromUserId: 2, from: 'Olga Owner', toUserId: 1, to: 'Asha Rao', amount: 60, mayConfirm: true },
+  ],
+}
+export const payback = {
+  id: 3,
+  fromUserId: 2,
+  from: 'Olga Owner',
+  toUserId: 1,
+  to: 'Asha Rao',
+  amount: 40,
+  createdAt: '2026-12-21T10:00:00Z',
+  mayUndo: true,
+}
+
 /** A backend with one community, "Trekkers", in which the logged-in user has the given role. */
 export function backendAs(role: Role, extra: Parameters<typeof fakeBackend>[0] = {}) {
   const community = {
@@ -68,6 +109,11 @@ export function backendAs(role: Role, extra: Parameters<typeof fakeBackend>[0] =
     'GET /api/me/polls': () => ({ body: [weekend, { ...weekend, id: 4, question: 'Last trip?', deadline: '2020-01-01T00:00:00Z' }] }),
     'GET /api/communities/7/polls': () => ({ body: [weekend] }),
     'GET /api/communities/7/polls/5': () => ({ body: weekend }),
+    'GET /api/me/balances': () => ({ body: [{ communityId: 7, communityName: 'Trekkers', balance: 160 }] }),
+    'GET /api/communities/7/expenses': () => ({ body: [dinner] }),
+    'GET /api/communities/7/expenses/6': () => ({ body: dinner }),
+    'GET /api/communities/7/balances': () => ({ body: balances }),
+    'GET /api/communities/7/settlements': () => ({ body: [payback] }),
     ...extra,
   })
 }

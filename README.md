@@ -1,6 +1,7 @@
 # Crew
 
-A secure website where groups of friends create communities, plan events and vote in polls.
+A secure website where groups of friends create communities, plan events, vote in polls and split
+expenses.
 
 Internship project: *Secure Full Stack Development of a Community and Event Management Application with JWT
 Authentication and Role-Based Access Control*.
@@ -13,7 +14,8 @@ Authentication and Role-Based Access Control*.
 | Communities with an invite link and Owner, Admin and Member roles | Done |
 | Events, answers (Going, Maybe, Can't go) and an activity feed | Done |
 | Polls: one or several choices, named or anonymous, live results | Done |
-| Shared expenses, notifications | Planned |
+| Expenses: split equally, by exact amounts or by percentages, balances, settle up with few payments | Done |
+| Notifications | Planned |
 | Email verification and password reset | Planned |
 
 ## Technology
@@ -88,4 +90,5 @@ code is tested, or if an endpoint is missing from the role tests.
   and is kept in a cookie that JavaScript cannot read.
 - The server checks the login and the role on every request. Hiding a button is only for convenience.
 - Login, registration and token renewal have rate limits.
+- Only the person who receives money can confirm a payment. The server calculates every share, without losing a paisa.
 - Secrets are in `.env`, which Git ignores. [.env.example](.env.example) shows what it needs.

@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Endpoint for the activity feed of one community. */
-@Tag(name = "9. Activity")
+@Tag(name = "Activity")
 @RestController
 @RequestMapping("/api/communities/{id}/activity")
 public class ActivityController {

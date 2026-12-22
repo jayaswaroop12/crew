@@ -12,6 +12,9 @@ export function toDateAndTime(iso: string): DateAndTime {
   }
 }
 
+/** Today in the user's time zone, for example 2027-01-10. */
+export const today = () => toDateAndTime(new Date().toISOString()).date
+
 /** The browser reads a date and time without a zone in the user's own time zone. */
 const toMoment = (fields: DateAndTime) => new Date(`${fields.date}T${fields.time}`)
 

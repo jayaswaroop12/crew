@@ -41,7 +41,7 @@ class SwaggerTest {
                 .andReturn().getResponse().getContentAsString();
 
         Map<String, Map<String, Object>> paths = JsonPath.read(docs, "$.paths");
-        assertThat(paths.values().stream().mapToInt(Map::size).sum()).isEqualTo(33);
+        assertThat(paths.values().stream().mapToInt(Map::size).sum()).isEqualTo(43);
         paths.forEach((path, operations) -> operations.forEach((method, operation) ->
                 assertThat(((Map<?, ?>) operation).containsKey("summary")).as(method + " " + path).isTrue()));
         assertThat(docs).contains("ErrorResponse").doesNotContain("passwordHash", "\"name\":\"userId\"");
