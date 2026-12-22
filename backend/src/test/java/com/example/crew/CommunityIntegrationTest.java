@@ -5,7 +5,6 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -14,69 +13,13 @@ import com.example.crew.entity.ActivityLog;
 import com.example.crew.entity.Community;
 import com.example.crew.entity.CommunityMember;
 import com.example.crew.entity.CommunityRole;
-import com.example.crew.entity.User;
-import com.example.crew.repository.ActivityLogRepository;
-import com.example.crew.repository.CommunityMemberRepository;
-import com.example.crew.repository.CommunityRepository;
-import com.example.crew.repository.UserRepository;
-import com.example.crew.service.TokenService;
 import com.jayway.jsonpath.JsonPath;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
 
 /** Tests communities, invites and members with an owner, an admin, a member and an outsider. */
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(TestDatabaseConfig.class)
-class CommunityIntegrationTest {
-
-    @Autowired private MockMvc mockMvc;
-    @Autowired private TokenService tokenService;
-    @Autowired private UserRepository users;
-    @Autowired private CommunityRepository communities;
-    @Autowired private CommunityMemberRepository members;
-    @Autowired private ActivityLogRepository activityLog;
-
-    private User owner;
-    private User admin;
-    private User member;
-    private User target; // a second normal member, used as the person who is removed or promoted
-    private User outsider;
-    private Community community;
-
-    @BeforeEach
-    void createSampleData() {
-        deleteData();
-        owner = newUser("Owner");
-        admin = newUser("Admin");
-        member = newUser("Member");
-        target = newUser("Target");
-        outsider = newUser("Outsider");
-        community = communities.save(new Community("Trekkers", "Weekend treks", "invite-1", owner));
-        members.save(new CommunityMember(community, owner, CommunityRole.OWNER));
-        members.save(new CommunityMember(community, admin, CommunityRole.ADMIN));
-        members.save(new CommunityMember(community, member, CommunityRole.MEMBER));
-        members.save(new CommunityMember(community, target, CommunityRole.MEMBER));
-    }
-
-    @AfterEach
-    void deleteData() {
-        communities.deleteAllInBatch(); // members and activity are deleted with it
-        users.deleteAllInBatch();
-    }
+class CommunityIntegrationTest extends CommunityTestBase {
 
     // ---- Who may do what: every row is one endpoint, tried by every role ----
 
@@ -96,24 +39,7 @@ class CommunityIntegrationTest {
             """)
     void checksEveryRole(String method, String path, String body, int asOwner, int asAdmin, int asMember,
             int asOutsider) throws Exception {
-        Map<String, Integer> expected = new LinkedHashMap<>();
-        expected.put("Owner", asOwner);
-        expected.put("Admin", asAdmin);
-        expected.put("Member", asMember);
-        expected.put("Outsider", asOutsider);
-        expected.put("Nobody", 401);
-        for (var entry : expected.entrySet()) {
-            createSampleData(); // fresh data, because the last request may have deleted something
-            User caller = switch (entry.getKey()) {
-                case "Owner" -> owner;
-                case "Admin" -> admin;
-                case "Member" -> member;
-                case "Outsider" -> outsider;
-                default -> null;
-            };
-            int status = send(method, fill(path), body, caller).andReturn().getResponse().getStatus();
-            assertThat(status).as("%s %s as %s", method, path, entry.getKey()).isEqualTo(entry.getValue());
-        }
+        checkRoles(method, path, body, asOwner, asAdmin, asMember, asOutsider);
     }
 
     // ---- Communities ----
@@ -252,35 +178,5 @@ class CommunityIntegrationTest {
         send("DELETE", "/api/communities/" + other.getId() + "/members/" + target.getId(), null, outsider)
                 .andExpect(status().isNotFound());
         assertThat(members.findByCommunityIdAndUserId(community.getId(), target.getId())).isPresent();
-    }
-
-    // ---- Helpers ----
-
-    private User newUser(String name) {
-        return users.save(new User(name, name + "@example.com", "hash"));
-    }
-
-    private String fill(String path) {
-        return path.replace("{id}", community.getId().toString())
-                .replace("{owner}", owner.getId().toString())
-                .replace("{admin}", admin.getId().toString())
-                .replace("{target}", target.getId().toString())
-                .replace("{outsider}", outsider.getId().toString());
-    }
-
-    /** Sends a request as the given user. Null means not logged in. */
-    private ResultActions send(String method, String path, String body, User caller) throws Exception {
-        var builder = request(HttpMethod.valueOf(method), path);
-        if (body != null) {
-            builder.contentType(MediaType.APPLICATION_JSON).content(body);
-        }
-        if (caller != null) {
-            builder.header("Authorization", "Bearer " + tokenService.createAccessToken(caller).accessToken());
-        }
-        return mockMvc.perform(builder);
-    }
-
-    private static String message(ResultActions result) throws Exception {
-        return JsonPath.read(result.andReturn().getResponse().getContentAsString(), "$.message");
     }
 }

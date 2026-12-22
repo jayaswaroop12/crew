@@ -7,6 +7,8 @@ import com.example.crew.exception.ForbiddenException;
 import com.example.crew.exception.InvalidFieldException;
 import com.example.crew.exception.NotFoundException;
 import com.example.crew.repository.CommunityMemberRepository;
+import com.example.crew.repository.RsvpRepository;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -17,11 +19,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class MemberService {
 
     private final CommunityMemberRepository members;
+    private final RsvpRepository rsvps;
     private final CommunityAccessService access;
     private final ActivityService activity;
 
-    public MemberService(CommunityMemberRepository members, CommunityAccessService access, ActivityService activity) {
+    public MemberService(CommunityMemberRepository members, RsvpRepository rsvps, CommunityAccessService access,
+            ActivityService activity) {
         this.members = members;
+        this.rsvps = rsvps;
         this.access = access;
         this.activity = activity;
     }
@@ -67,7 +72,7 @@ public class MemberService {
         if (target.getRole() == CommunityRole.ADMIN && actor.getRole() != CommunityRole.OWNER) {
             throw new ForbiddenException("Only the owner can remove an admin");
         }
-        members.delete(target);
+        deleteMembership(target);
         activity.record(actor.getCommunity(), actor.getUser(), "removed " + target.getUser().getName());
     }
 
@@ -78,8 +83,14 @@ public class MemberService {
         if (member.getRole() == CommunityRole.OWNER) {
             throw new ForbiddenException("The owner cannot leave. Delete the community instead.");
         }
-        members.delete(member);
+        deleteMembership(member);
         activity.record(member.getCommunity(), member.getUser(), "left the community");
+    }
+
+    /** Also removes answers to upcoming events, so the number of guests stays correct. */
+    private void deleteMembership(CommunityMember member) {
+        rsvps.deleteUpcoming(member.getCommunity().getId(), member.getUser().getId(), Instant.now());
+        members.delete(member);
     }
 
     private CommunityMember requireTarget(Long communityId, Long targetUserId) {

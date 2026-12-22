@@ -16,7 +16,7 @@ if (Test-Path $envFile) {
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     $rng.GetBytes($bytes)
     $appPassword = -join ($bytes | ForEach-Object { $_.ToString('x2') })
-    $text = "DB_URL=jdbc:postgresql://localhost:5432/crew_db`nDB_USERNAME=crew_app`nDB_PASSWORD=$appPassword`nSERVER_PORT=8081`nCOOKIE_SECURE=false`n"
+    $text = "DB_URL=jdbc:postgresql://localhost:5432/crew_db`nDB_USERNAME=crew_app`nDB_PASSWORD=$appPassword`nSERVER_PORT=8081`nCOOKIE_SECURE=false`nSWAGGER_ENABLED=true`n"
     [IO.File]::WriteAllText($envFile, $text)
 }
 

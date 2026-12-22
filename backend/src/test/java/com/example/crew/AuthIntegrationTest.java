@@ -184,6 +184,9 @@ class AuthIntegrationTest {
     @Test
     void protectsUnknownAddressesAndUsesTheSameFormatFor404() throws Exception {
         mockMvc.perform(get("/api/unknown")).andExpect(status().isUnauthorized());
+        // Swagger is hidden unless SWAGGER_ENABLED is true
+        mockMvc.perform(get("/swagger-ui/index.html")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/v3/api-docs")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/unknown")
                         .header("Authorization", "Bearer " + token(jwtEncoder, JwtConfig.ISSUER, savedUserId(), 900)))
                 .andExpect(status().isNotFound())
