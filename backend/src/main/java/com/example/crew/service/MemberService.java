@@ -1,0 +1,89 @@
+package com.example.crew.service;
+
+import com.example.crew.dto.MemberResponse;
+import com.example.crew.entity.CommunityMember;
+import com.example.crew.entity.CommunityRole;
+import com.example.crew.exception.ForbiddenException;
+import com.example.crew.exception.InvalidFieldException;
+import com.example.crew.exception.NotFoundException;
+import com.example.crew.repository.CommunityMemberRepository;
+import java.util.Comparator;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Lists, promotes, demotes and removes members. */
+@Service
+public class MemberService {
+
+    private final CommunityMemberRepository members;
+    private final CommunityAccessService access;
+    private final ActivityService activity;
+
+    public MemberService(CommunityMemberRepository members, CommunityAccessService access, ActivityService activity) {
+        this.members = members;
+        this.access = access;
+        this.activity = activity;
+    }
+
+    /** Lists the owner first, then admins, then members. */
+    @Transactional(readOnly = true)
+    public List<MemberResponse> list(Long communityId, Long userId) {
+        access.requireMember(communityId, userId);
+        return members.findByCommunityId(communityId).stream()
+                .sorted(Comparator.comparing(CommunityMember::getRole).thenComparing(CommunityMember::getJoinedAt))
+                .map(MemberResponse::from)
+                .toList();
+    }
+
+    /** Owner only: makes a member an admin, or an admin a member. */
+    @Transactional
+    public MemberResponse changeRole(Long communityId, Long userId, Long targetUserId, CommunityRole newRole) {
+        CommunityMember owner = access.requireOwner(communityId, userId);
+        if (newRole == CommunityRole.OWNER) {
+            throw new InvalidFieldException("role", "Choose ADMIN or MEMBER");
+        }
+        CommunityMember target = requireTarget(communityId, targetUserId);
+        if (target.getRole() == CommunityRole.OWNER) {
+            throw new ForbiddenException("The owner's role cannot be changed");
+        }
+        if (target.getRole() != newRole) {
+            target.setRole(newRole); // JPA saves this change by itself at the end of the transaction
+            String name = target.getUser().getName();
+            activity.record(owner.getCommunity(), owner.getUser(),
+                    newRole == CommunityRole.ADMIN ? "made " + name + " an admin" : "made " + name + " a member");
+        }
+        return MemberResponse.from(target);
+    }
+
+    /** The owner can remove anyone else. An admin can remove only normal members. */
+    @Transactional
+    public void remove(Long communityId, Long userId, Long targetUserId) {
+        CommunityMember actor = access.requireAdmin(communityId, userId);
+        CommunityMember target = requireTarget(communityId, targetUserId);
+        if (target.getRole() == CommunityRole.OWNER) {
+            throw new ForbiddenException("The owner cannot be removed");
+        }
+        if (target.getRole() == CommunityRole.ADMIN && actor.getRole() != CommunityRole.OWNER) {
+            throw new ForbiddenException("Only the owner can remove an admin");
+        }
+        members.delete(target);
+        activity.record(actor.getCommunity(), actor.getUser(), "removed " + target.getUser().getName());
+    }
+
+    /** Anyone except the owner can leave. */
+    @Transactional
+    public void leave(Long communityId, Long userId) {
+        CommunityMember member = access.requireMember(communityId, userId);
+        if (member.getRole() == CommunityRole.OWNER) {
+            throw new ForbiddenException("The owner cannot leave. Delete the community instead.");
+        }
+        members.delete(member);
+        activity.record(member.getCommunity(), member.getUser(), "left the community");
+    }
+
+    private CommunityMember requireTarget(Long communityId, Long targetUserId) {
+        return members.findByCommunityIdAndUserId(communityId, targetUserId)
+                .orElseThrow(() -> new NotFoundException("This user is not a member of the community"));
+    }
+}

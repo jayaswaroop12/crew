@@ -95,7 +95,7 @@ class AuthIntegrationTest {
     void rejectsBrokenJson() throws Exception {
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("{oops"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("The request body is missing or is not valid JSON"));
+                .andExpect(jsonPath("$.message").value("The request body is missing or has an invalid value"));
     }
 
     // ---- Login ----

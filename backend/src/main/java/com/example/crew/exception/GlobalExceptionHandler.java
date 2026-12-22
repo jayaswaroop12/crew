@@ -37,6 +37,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), Map.of(), request);
     }
 
+    @ExceptionHandler(ForbiddenException.class)
+    ResponseEntity<Object> handleForbidden(ForbiddenException ex, WebRequest request) {
+        return build(HttpStatus.FORBIDDEN, ex.getMessage(), Map.of(), request);
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    ResponseEntity<Object> handleNotFound(NotFoundException ex, WebRequest request) {
+        return build(HttpStatus.NOT_FOUND, ex.getMessage(), Map.of(), request);
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    ResponseEntity<Object> handleConflict(ConflictException ex, WebRequest request) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), Map.of(), request);
+    }
+
     @ExceptionHandler(InvalidFieldException.class)
     ResponseEntity<Object> handleInvalidField(InvalidFieldException ex, WebRequest request) {
         return build(HttpStatus.BAD_REQUEST, "Please check your input", Map.of(ex.getField(), ex.getMessage()),
@@ -61,11 +76,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return build(status, "Please check your input", fieldErrors, request);
     }
 
-    /** Called when the request body is missing or is not correct JSON. */
+    /** Called when the request body is missing, is not correct JSON, or has a value we do not know. */
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        return build(status, "The request body is missing or is not valid JSON", Map.of(), request);
+        return build(status, "The request body is missing or has an invalid value", Map.of(), request);
     }
 
     /** All other Spring errors end up here. */
