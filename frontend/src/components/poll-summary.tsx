@@ -4,29 +4,29 @@ import { Badge } from '@/components/ui/badge'
 import type { Poll } from '@/lib/crew-api'
 import { formatDateTime, plural } from '@/lib/format'
 import { isOpen, peopleVoted, percentOf, useNow } from '@/lib/polls'
+import { cn } from '@/lib/utils'
 
-/** A short view of a poll, for lists and the community page. */
-export function PollSummary({ poll, showCommunity }: { poll: Poll; showCommunity?: boolean }) {
+/** A short view of a poll. With `onPage` it lies directly on the theme colour and also names its community. */
+export function PollSummary({ poll, onPage = false }: { poll: Poll; onPage?: boolean }) {
   return (
     <div className="grid gap-3">
       <div className="grid justify-items-start gap-2">
-        <h3 className="text-base wrap-anywhere">
+        <h3 className={cn('wrap-anywhere', onPage ? 'font-heading text-section font-normal' : 'text-base')}>
           <Link to={`/communities/${poll.communityId}/polls/${poll.id}`} className="hover:underline">
             {poll.question}
           </Link>
         </h3>
-        {showCommunity && (
-          <Link
-            to={`/communities/${poll.communityId}`}
-            className="text-small wrap-anywhere text-accent-foreground underline"
-          >
-            {poll.communityName}
-          </Link>
-        )}
-        <PollDeadline poll={poll} />
-        <PollTags poll={poll} />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {onPage && (
+            <Link to={`/communities/${poll.communityId}`} className="text-small wrap-anywhere underline">
+              {poll.communityName}
+            </Link>
+          )}
+          <PollDeadline poll={poll} />
+          <PollTags poll={poll} />
+        </div>
       </div>
-      <PollResults poll={poll} />
+      <PollResults poll={poll} onPage={onPage} />
     </div>
   )
 }
@@ -53,37 +53,41 @@ export function PollTags({ poll }: { poll: Poll }) {
   )
 }
 
-/** One bar for each option. Named polls also show the voters, when the backend sends them. */
-export function PollResults({ poll }: { poll: Poll }) {
+/** One row for each option: the accent colour fills it from the left. Named polls also show the voters. */
+export function PollResults({ poll, onPage = false }: { poll: Poll; onPage?: boolean }) {
   return (
-    <div className="grid gap-3">
-      <ul className="grid gap-3">
-        {poll.options.map((option) => {
+    <div className="grid gap-2.5">
+      <ul className="grid gap-2.5">
+        {poll.options.map((option, i) => {
           const percent = percentOf(option.votes, poll.voterCount)
           return (
-            <li key={option.id} className="grid gap-1.5 text-sm">
-              <div className="flex items-start justify-between gap-3">
-                <span className="min-w-0 font-medium wrap-anywhere">
+            <li key={option.id} className={cn('text-sm', onPage && 'slides-later')} style={{ '--turn': i + 1 }}>
+              <div
+                className={cn(
+                  'on-cream relative isolate flex min-h-12 flex-wrap items-center justify-between gap-x-3 overflow-hidden px-4 py-2',
+                  onPage ? 'min-h-14 rounded-card bg-card' : 'rounded-control bg-[#e3ddcd]',
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 -z-10 origin-left bg-primary transition-transform duration-500"
+                  style={{ transform: `scaleX(${percent / 100})` }}
+                />
+                <span className="min-w-0 text-body font-bold wrap-anywhere">
                   {option.label}
                   {poll.myOptionIds.includes(option.id) && (
-                    <span className="ml-2 inline-flex items-center gap-1 text-small font-semibold text-accent-foreground">
+                    <span className="ml-2 inline-flex items-center gap-1 text-small font-semibold">
                       <Check aria-hidden="true" className="size-3.5" />
                       Your vote
                     </span>
                   )}
                 </span>
-                <span className="shrink-0 text-muted-foreground">
+                <span className="shrink-0 font-semibold">
                   {plural(option.votes, 'vote')}, {percent}%
                 </span>
               </div>
-              <div aria-hidden="true" className="h-2 overflow-hidden rounded-pill bg-track">
-                <div
-                  className="h-full rounded-pill bg-primary transition-[width] duration-500"
-                  style={{ width: `${percent}%` }}
-                />
-              </div>
               {option.voters && option.voters.length > 0 && (
-                <p className="text-small wrap-anywhere text-muted-foreground">
+                <p className="mt-1 text-small wrap-anywhere text-muted-foreground">
                   {option.voters.map((voter) => voter.name).join(', ')}
                 </p>
               )}

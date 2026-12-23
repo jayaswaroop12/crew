@@ -5,7 +5,6 @@ import { FilterPills } from '@/components/filter-pills'
 import { OverviewTitle } from '@/components/overview-layout'
 import { EmptyState, ErrorCard, LoadingCards } from '@/components/page-states'
 import { PollSummary } from '@/components/poll-summary'
-import { Card } from '@/components/ui/card'
 import { crewApi, keys, type Poll } from '@/lib/crew-api'
 import { isOpen, LIVE, useNow } from '@/lib/polls'
 
@@ -49,12 +48,10 @@ function PollList({ polls }: { polls: Poll[] }) {
       {shown.length > 0 ? (
         <>
           <h2 className="sr-only">{filter} polls</h2>
-          <ul className="grid gap-4">
+          <ul className="grid gap-9">
             {shown.map((poll) => (
               <li key={poll.id}>
-                <Card>
-                  <PollSummary poll={poll} showCommunity />
-                </Card>
+                <PollSummary poll={poll} onPage />
               </li>
             ))}
           </ul>

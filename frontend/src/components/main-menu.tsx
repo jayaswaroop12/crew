@@ -1,38 +1,56 @@
+import { useLayoutEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
-import { areaOf, type Area } from '@/lib/themes'
+import { mix, smooth } from '@/lib/motion'
+import { mainPages, mainSlide, pageAt, showArea } from '@/lib/stage'
+import { areaOf } from '@/lib/themes'
 import { cn } from '@/lib/utils'
 
-const menu: { area: Area; to: string; label: string }[] = [
-  { area: 'home', to: '/dashboard', label: 'Home' },
-  { area: 'events', to: '/events', label: 'Events' },
-  { area: 'polls', to: '/polls', label: 'Polls' },
-  { area: 'bills', to: '/expenses', label: 'Bills' },
-  { area: 'friends', to: '/community', label: 'Friends' },
-]
-
-/** The dark pill at the bottom. It stays on the screen while the page scrolls. */
+/** The dark pill at the bottom. It stays on the screen while the page scrolls, and its colour glides to the open area. */
 export function MainMenu() {
   const { pathname } = useLocation()
-  const area = areaOf(pathname)
+  const active = mainPages.findIndex(({ area }) => area === areaOf(pathname))
+  const marker = useRef<HTMLSpanElement>(null)
+
+  useLayoutEffect(() => {
+    if (active >= 0) showArea(active)
+  }, [active])
+
+  useLayoutEffect(
+    () =>
+      mainSlide.watch(() => {
+        const last = Math.floor(mainSlide.now)
+        const place = mix(pageAt(last), pageAt(last + 1), smooth(mainSlide.now - last))
+        if (marker.current) marker.current.style.transform = `translateX(${place * 100}%)`
+      }),
+    [],
+  )
+
   return (
     <nav
       aria-label="Main"
-      className="on-ink sticky bottom-3 z-10 mx-2.5 mb-3 flex gap-1 self-center rounded-pill p-1.5 sm:bottom-6 sm:mb-6"
+      className="on-ink sticky bottom-3 z-10 mb-3 w-[calc(100%-20px)] self-center rounded-pill p-1.5 sm:bottom-6 sm:mb-6 sm:w-auto"
     >
-      {menu.map((item) => (
-        <Link
-          key={item.to}
-          to={item.to}
-          // "page" is this very page, "true" a page inside this area. Screen readers say "current".
-          aria-current={item.to === pathname ? 'page' : item.area === area ? 'true' : undefined}
-          className={cn(
-            'flex h-12 min-w-14 items-center justify-center rounded-pill px-2 font-heading text-xl transition-colors sm:h-[54px] sm:min-w-28 sm:text-[23px]',
-            item.area === area ? 'bg-primary text-primary-foreground' : 'hover:bg-cream/15',
-          )}
-        >
-          {item.label}
-        </Link>
-      ))}
+      <div className="relative grid grid-cols-5">
+        <span
+          ref={marker}
+          aria-hidden="true"
+          className={cn('absolute inset-y-0 left-0 w-1/5 rounded-pill bg-primary transition-opacity', active < 0 && 'opacity-0')}
+        />
+        {mainPages.map((page, i) => (
+          <Link
+            key={page.to}
+            to={page.to}
+            // "page" is this very page, "true" a page inside this area. Screen readers say "current".
+            aria-current={page.to === pathname ? 'page' : i === active ? 'true' : undefined}
+            className={cn(
+              'relative flex h-12 items-center justify-center rounded-pill font-heading text-xl transition-colors sm:h-[54px] sm:min-w-28 sm:text-[23px]',
+              i === active ? 'text-primary-foreground' : 'hover:bg-cream/15',
+            )}
+          >
+            {page.label}
+          </Link>
+        ))}
+      </div>
     </nav>
   )
 }

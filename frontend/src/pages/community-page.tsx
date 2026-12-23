@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
-import { useState } from 'react'
-import { PollSummary } from '@/components/poll-summary'
+import { ArrowLeft, Plus } from 'lucide-react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/auth/auth-context'
+import { CardDeck } from '@/components/card-deck'
 import { CopyInviteButton } from '@/components/copy-invite-button'
 import { EventCard } from '@/components/event-card'
 import { FilterPills } from '@/components/filter-pills'
 import { ErrorCard } from '@/components/page-states'
+import { PollSummary } from '@/components/poll-summary'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -20,22 +21,21 @@ import { isOpen, LIVE, useNow } from '@/lib/polls'
 import { useCommunity } from '@/lib/use-community'
 import { cn } from '@/lib/utils'
 
+/** Slides up over the main pages. Its parts are cards that slide, with the events in front. */
 export function CommunityPage() {
   const community = useCommunity()
+  const cards = [
+    { key: 'people', name: 'People', content: <PeopleCard community={community} /> },
+    { key: 'events', name: 'Events', content: <EventsCard community={community} /> },
+    { key: 'polls', name: 'Polls', content: <PollCard community={community} /> },
+    { key: 'balances', name: 'Balances', content: <BalancesCard community={community} /> },
+    { key: 'activity', name: 'Recent activity', content: <RecentActivity community={community} /> },
+  ]
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <title>{`${community.name} | Crew`}</title>
-      <Hero community={community} />
-      <div className="grid items-start gap-6 lg:grid-cols-3">
-        <div className="grid gap-6 lg:col-span-2">
-          <EventsCard community={community} />
-          <RecentActivity community={community} />
-        </div>
-        <div className="grid gap-6">
-          <PollCard community={community} />
-          <BalancesCard community={community} />
-        </div>
-      </div>
+      <Head community={community} />
+      <CardDeck key={community.id} label={`Parts of ${community.name}`} cards={cards} start={1} cardWidth="w-[min(620px,88cqw)]" />
     </div>
   )
 }
@@ -64,76 +64,142 @@ function useOpenPolls(communityId: number) {
   return { ...polls, data: polls.data?.filter((poll) => isOpen(poll, now)) }
 }
 
-const FACES = 5
-
-function Hero({ community }: { community: Community }) {
-  const members = useQuery({ queryKey: keys.members(community.id), queryFn: () => crewApi.members(community.id) })
+function Head({ community }: { community: Community }) {
   const events = useEvents(community.id)
   const polls = useOpenPolls(community.id)
-  const hidden = community.memberCount - FACES
   return (
-    <section className="flex flex-col gap-6 rounded-card bg-shade p-5 sm:p-8 lg:flex-row lg:items-end lg:justify-between">
-      <div className="grid min-w-0 justify-items-start gap-3">
-        <Badge className="bg-primary text-primary-foreground">You are the {roleNames[community.myRole].toLowerCase()}</Badge>
-        <h1 className="text-title wrap-anywhere">{community.name}</h1>
-        {community.description && <p className="wrap-anywhere">{community.description}</p>}
-        <p className="text-sm">
-          {plural(community.memberCount, 'member')}
-          {events.data && `, ${plural(events.data.Upcoming.length, 'upcoming event')}`}
-          {polls.data && `, ${plural(polls.data.length, 'open poll')}`}
-        </p>
-        <div className="flex flex-wrap items-center gap-4">
-          <div aria-hidden="true" className="flex h-10 -space-x-2">
-            {members.data?.slice(0, FACES).map((member) => (
-              <Avatar key={member.userId} name={member.name} className="size-10 border-2 border-shade bg-cream text-ink" />
-            ))}
-            {hidden > 0 && (
-              <span className="inline-flex h-10 min-w-10 items-center justify-center rounded-full border-2 border-shade bg-cream px-1.5 text-small font-bold text-ink">
-                +{hidden}
-              </span>
-            )}
-          </div>
-          <Link
-            to={`/communities/${community.id}/members`}
-            className="font-semibold underline underline-offset-4 hover:no-underline"
-          >
-            {community.myRole === 'MEMBER' ? 'View members and roles' : 'Manage members and roles'}
+    <header className="grid justify-items-start gap-3 lg:max-w-[62%]">
+      {/* On a phone the friend stands beside the first two lines */}
+      <div className="grid min-h-22 max-w-[58%] content-start justify-items-start gap-3 lg:min-h-0 lg:max-w-none">
+        <Button asChild variant="link" size="inline">
+          <Link to="/community">
+            <ArrowLeft aria-hidden="true" />
+            All communities
           </Link>
-        </div>
+        </Button>
+        <Badge className="bg-primary text-primary-foreground">You are the {roleNames[community.myRole].toLowerCase()}</Badge>
       </div>
-      {community.inviteCode && (
-        <div className="on-cream grid min-w-0 gap-3 rounded-card bg-card p-5 lg:w-80 lg:shrink-0">
-          <h2 className="text-section">Invite link</h2>
-          <p className="truncate text-small text-muted-foreground" title={inviteLink(community.inviteCode)}>
-            {inviteLink(community.inviteCode)}
-          </p>
-          <CopyInviteButton code={community.inviteCode} label="Copy" />
-        </div>
-      )}
-    </section>
+      <h1 className="text-title wrap-anywhere">
+        <RisingLetters>{community.name}</RisingLetters>
+      </h1>
+      {community.description && <p className="max-w-prose wrap-anywhere">{community.description}</p>}
+      <p className="font-semibold">
+        {plural(community.memberCount, 'member')}
+        {events.data && `, ${plural(events.data.Upcoming.length, 'upcoming event')}`}
+        {polls.data && `, ${plural(polls.data.length, 'open poll')}`}
+      </p>
+      {community.inviteCode && <CopyInviteButton code={community.inviteCode} label="Copy invite link" />}
+    </header>
   )
 }
 
+const LONG_WORD = 12
+
+/** The letters of the title rise one after the other while the community slides up (--up comes from lib/stage.ts). */
+function RisingLetters({ children }: { children: string }) {
+  const words = children.split(' ')
+  return (
+    <>
+      <span className="sr-only">{children}</span>
+      <span aria-hidden="true">
+        {words.map((word, w) => {
+          const before = words.slice(0, w).join(' ').length
+          return (
+            <Fragment key={w}>
+              {w > 0 && ' '}
+              <span className={word.length > LONG_WORD ? undefined : 'whitespace-nowrap'}>
+                {Array.from(word).map((letter, i) => (
+                  <span key={i} className="rises inline-block" style={{ '--place': (before + i) / children.length }}>
+                    {letter}
+                  </span>
+                ))}
+              </span>
+            </Fragment>
+          )
+        })}
+      </span>
+    </>
+  )
+}
+
+const FACES = 5
+
+function PeopleCard({ community }: { community: Community }) {
+  const members = useQuery({ queryKey: keys.members(community.id), queryFn: () => crewApi.members(community.id) })
+  const hidden = community.memberCount - FACES
+  return (
+    <DeckCard id="people" title="People">
+      {members.data ? (
+        <ul className="grid gap-3">
+          {members.data.slice(0, FACES).map((member) => (
+            <li key={member.userId} className="flex items-center gap-3">
+              <Avatar name={member.name} className="size-11" />
+              <span className="min-w-0 flex-1 font-semibold wrap-anywhere">{member.name}</span>
+              <Badge>{roleNames[member.role]}</Badge>
+            </li>
+          ))}
+        </ul>
+      ) : members.error ? (
+        <ErrorCard message={members.error.message} onRetry={() => void members.refetch()} />
+      ) : (
+        <ListLoading />
+      )}
+      {hidden > 0 && <p className="text-sm">And {hidden} more.</p>}
+      {community.inviteCode && (
+        <div className="grid min-w-0 gap-1 border-t pt-4">
+          <h3 className="text-base">Invite link</h3>
+          <p className="text-sm break-all">{inviteLink(community.inviteCode)}</p>
+        </div>
+      )}
+      <Button asChild variant="outline" className="mt-auto">
+        <Link to={`/communities/${community.id}/members`}>
+          {community.myRole === 'MEMBER' ? 'View members and roles' : 'Manage members and roles'}
+        </Link>
+      </Button>
+    </DeckCard>
+  )
+}
+
+/** One card of the community. */
+function DeckCard({ id, title, action, children }: { id: string; title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <Card aria-labelledby={id} className="flex min-h-96 flex-col gap-4 sm:p-6">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
+        <h2 id={id} className="text-section">
+          {title}
+        </h2>
+        {action}
+      </div>
+      {children}
+    </Card>
+  )
+}
+
+function NewButton({ to, children }: { to: string; children: string }) {
+  return (
+    <Button asChild>
+      <Link to={to}>
+        <Plus aria-hidden="true" />
+        {children}
+      </Link>
+    </Button>
+  )
+}
+
+const FIRST = 3
+
 function EventsCard({ community }: { community: Community }) {
   const [filter, setFilter] = useState<'Upcoming' | 'Past'>('Upcoming')
+  const [all, setAll] = useState(false)
   const events = useEvents(community.id)
   const shown = events.data?.[filter]
   const mayCreate = community.myRole !== 'MEMBER'
   return (
-    <Card aria-labelledby="events" className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="events" className="text-section">
-          Events
-        </h2>
-        {mayCreate && (
-          <Button asChild>
-            <Link to={`/communities/${community.id}/events/new`}>
-              <Plus aria-hidden="true" />
-              New event
-            </Link>
-          </Button>
-        )}
-      </div>
+    <DeckCard
+      id="events"
+      title="Events"
+      action={mayCreate && <NewButton to={`/communities/${community.id}/events/new`}>New event</NewButton>}
+    >
       {events.data && (
         <FilterPills
           label="Filter events"
@@ -142,13 +208,16 @@ function EventsCard({ community }: { community: Community }) {
             { value: 'Past', count: events.data.Past.length },
           ]}
           selected={filter}
-          onSelect={setFilter}
+          onSelect={(value) => {
+            setFilter(value)
+            setAll(false)
+          }}
         />
       )}
       {shown ? (
         shown.length > 0 ? (
           <ul className="grid gap-4">
-            {shown.map((event) => (
+            {shown.slice(0, all ? undefined : FIRST).map((event) => (
               <EventCard key={event.id} communityId={community.id} event={event} />
             ))}
           </ul>
@@ -164,7 +233,12 @@ function EventsCard({ community }: { community: Community }) {
       ) : (
         <ListLoading />
       )}
-    </Card>
+      {shown && shown.length > FIRST && !all && (
+        <Button variant="outline" className="mt-auto" onClick={() => setAll(true)}>
+          Show all {shown.length}
+        </Button>
+      )}
+    </DeckCard>
   )
 }
 
@@ -173,20 +247,11 @@ function PollCard({ community }: { community: Community }) {
   const polls = useOpenPolls(community.id)
   const mayCreate = community.myRole !== 'MEMBER'
   return (
-    <Card aria-labelledby="polls" className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="polls" className="text-section">
-          Polls
-        </h2>
-        {mayCreate && (
-          <Button asChild>
-            <Link to={`/communities/${community.id}/polls/new`}>
-              <Plus aria-hidden="true" />
-              New poll
-            </Link>
-          </Button>
-        )}
-      </div>
+    <DeckCard
+      id="polls"
+      title="Polls"
+      action={mayCreate && <NewButton to={`/communities/${community.id}/polls/new`}>New poll</NewButton>}
+    >
       {polls.data ? (
         polls.data.length > 0 ? (
           <PollSummary poll={polls.data[0]} />
@@ -200,10 +265,10 @@ function PollCard({ community }: { community: Community }) {
       ) : (
         <ListLoading />
       )}
-      <Button asChild variant="outline">
+      <Button asChild variant="outline" className="mt-auto">
         <Link to="/polls">Open polls</Link>
       </Button>
-    </Card>
+    </DeckCard>
   )
 }
 
@@ -213,19 +278,16 @@ function BalancesCard({ community }: { community: Community }) {
   const balances = useQuery({ queryKey: keys.balances(community.id), queryFn: () => crewApi.balances(community.id) })
   const mine = balances.data?.payments.filter((one) => one.toUserId === user?.id || one.fromUserId === user?.id)
   return (
-    <Card aria-labelledby="balances" className="grid gap-4">
-      <h2 id="balances" className="text-section">
-        Balances
-      </h2>
+    <DeckCard id="balances" title="Balances">
       {mine ? (
         mine.length > 0 ? (
-          <ul className="grid gap-2 text-sm">
+          <ul className="grid gap-3">
             {mine.map((payment) => {
               const forMe = payment.toUserId === user?.id
               return (
-                <li key={`${payment.fromUserId}-${payment.toUserId}`} className="flex justify-between gap-3">
+                <li key={`${payment.fromUserId}-${payment.toUserId}`} className="flex items-baseline justify-between gap-3">
                   <span className="min-w-0 wrap-anywhere">{forMe ? `${payment.from} owes you` : `You owe ${payment.to}`}</span>
-                  <span className={cn('shrink-0 font-bold', forMe ? 'text-success' : 'text-destructive')}>
+                  <span className={cn('shrink-0 text-xl font-bold', forMe ? 'text-success' : 'text-destructive')}>
                     {formatMoney(payment.amount)}
                   </span>
                 </li>
@@ -240,24 +302,21 @@ function BalancesCard({ community }: { community: Community }) {
       ) : (
         <ListLoading />
       )}
-      <Button asChild variant="outline">
+      <Button asChild variant="outline" className="mt-auto">
         <Link to={`/communities/${community.id}/expenses`}>Open expenses</Link>
       </Button>
-    </Card>
+    </DeckCard>
   )
 }
 
 function RecentActivity({ community }: { community: Community }) {
   const activity = useQuery({ queryKey: keys.activity(community.id), queryFn: () => crewApi.activity(community.id) })
   return (
-    <Card aria-labelledby="recent-activity" className="grid gap-4">
-      <h2 id="recent-activity" className="text-section">
-        Recent activity
-      </h2>
+    <DeckCard id="recent-activity" title="Recent activity">
       {activity.data ? (
         activity.data.items.length > 0 ? (
           <ul className="grid gap-3">
-            {activity.data.items.slice(0, 8).map((item) => (
+            {activity.data.items.slice(0, 6).map((item) => (
               <li key={item.id} className="flex items-start gap-3 text-sm">
                 <Avatar name={item.userName} />
                 <p className="min-w-0 wrap-anywhere">
@@ -277,7 +336,7 @@ function RecentActivity({ community }: { community: Community }) {
       ) : (
         <ListLoading />
       )}
-    </Card>
+    </DeckCard>
   )
 }
 

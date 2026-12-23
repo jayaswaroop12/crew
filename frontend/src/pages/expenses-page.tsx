@@ -4,8 +4,8 @@ import { Link } from 'react-router'
 import { MyBalance } from '@/components/my-balance'
 import { OverviewTitle } from '@/components/overview-layout'
 import { EmptyState, ErrorCard, LoadingCards } from '@/components/page-states'
+import { Row } from '@/components/row'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { crewApi, keys } from '@/lib/crew-api'
 
 /** The "Expenses" menu link: my balance in each of my communities. */
@@ -17,19 +17,19 @@ export function ExpensesPage() {
       <OverviewTitle title="Bills">Your balance in each community</OverviewTitle>
       {balances.data ? (
         balances.data.length > 0 ? (
-          <ul className="grid gap-4 @md:grid-cols-2">
-            {balances.data.map(({ communityId, communityName, balance }) => (
-              <li key={communityId}>
-                <Card className="flex h-full flex-col gap-3">
-                  <h2 className="text-section wrap-anywhere">{communityName}</h2>
-                  <MyBalance balance={balance} />
-                  <Button asChild variant="outline" className="mt-auto">
-                    <Link to={`/communities/${communityId}/expenses`} aria-label={`Open expenses of ${communityName}`}>
-                      Open expenses
-                    </Link>
-                  </Button>
-                </Card>
-              </li>
+          <ul className="grid gap-3.5">
+            {balances.data.map(({ communityId, communityName, balance }, i) => (
+              <Row key={communityId} index={i} className="py-5">
+                <div className="min-w-0 flex-1 basis-52">
+                  <h2 className="font-sans text-base font-bold wrap-anywhere">{communityName}</h2>
+                  <MyBalance balance={balance} className="text-[1.4rem] leading-tight font-bold" />
+                </div>
+                <Button asChild variant="outline">
+                  <Link to={`/communities/${communityId}/expenses`} aria-label={`Open expenses of ${communityName}`}>
+                    Open expenses
+                  </Link>
+                </Button>
+              </Row>
             ))}
           </ul>
         ) : (

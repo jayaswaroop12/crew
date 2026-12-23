@@ -123,6 +123,23 @@
   color: var(--color-cream);
 }
 
+/* Rows of a sliding page: lib/stage.ts sets --away (0 is in place) on the page, and --turn is the number of the row. */
+@utility slides-later {
+  transform: translateX(calc(var(--away, 0) * var(--turn, 0) * 90px));
+}
+
+/* The letters of a community's name: --up goes from 0 to 1 while it slides up, --place is 0 for the first letter. */
+@utility rises {
+  transform: translateY(calc((1 - clamp(0, var(--up, 1) * 1.9 - var(--place) * 0.9, 1)) * 110%));
+}
+
+@keyframes choices {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
 /* The space left and right of the page. */
 @utility px-page {
   padding-inline: clamp(16px, 3vw, 44px);
@@ -180,4 +197,17 @@ html:has([data-story]) {
 }
 html[data-dragging] {
   scroll-snap-type: none;
+}
+
+/* While the cube turns, the dark room behind it is visible, and the page is one side of the cube. */
+[data-turning] {
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--color-ink);
+}
+[data-turning] > [data-side] {
+  min-height: 100dvh;
+  background: var(--color-background);
+  transform-origin: 50% 50dvh;
+  backface-visibility: hidden;
 }

@@ -47,10 +47,15 @@ export class Slide {
 
   /** The browser calls this before it draws the next picture, about 60 times a second. */
   #step = (time: number) => {
-    const seconds = this.#lastTime ? Math.min(0.05, (time - this.#lastTime) / 1000) : 1 / 60
+    const passed = this.#lastTime ? Math.min(0.25, (time - this.#lastTime) / 1000) : 1 / 60
     this.#lastTime = time
-    this.#speed += ((this.goal - this.now) * this.#pull - this.#speed * 1.92 * Math.sqrt(this.#pull)) * seconds
-    this.now += this.#speed * seconds
+    // Many small steps instead of one big one, so that a slow computer shows fewer pictures but the same movement
+    const steps = Math.ceil(passed / 0.02)
+    const seconds = passed / steps
+    for (let i = 0; i < steps; i++) {
+      this.#speed += ((this.goal - this.now) * this.#pull - this.#speed * 1.92 * Math.sqrt(this.#pull)) * seconds
+      this.now += this.#speed * seconds
+    }
     const arrived = Math.abs(this.goal - this.now) < 0.0006 && Math.abs(this.#speed) < 0.004
     if (arrived) {
       this.now = this.goal

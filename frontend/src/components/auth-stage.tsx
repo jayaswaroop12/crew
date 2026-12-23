@@ -52,17 +52,17 @@ export function AuthStage() {
   return (
     <div ref={root} className="relative isolate min-h-dvh overflow-x-clip">
       <div data-band aria-hidden="true" className="absolute inset-y-0 left-0 -z-10 w-[120%] bg-shade lg:w-[62%]" />
-      <SpinScene
-        kind="phones"
-        slides={slides}
-        look={() => ({ at: clamp(side.now), turn: side.now, x: mix(0.25, 0.75, side.now), y: 0.62, size: 0.62 })}
-        label="3D phone with four small friends around it"
-        className="absolute inset-x-0 top-0 -z-10 hidden h-dvh lg:block"
-      />
       <header className="px-page py-4">
         <Link to="/" className="inline-block rounded-md">
           <Logo />
         </Link>
+        <SpinScene
+          kind="phones"
+          slides={slides}
+          look={() => ({ at: clamp(side.now), turn: side.now, x: mix(0.25, 0.75, side.now), y: 0.62, size: 0.62 })}
+          label="3D phone with four small friends around it"
+          className="absolute inset-x-0 top-0 -z-10 hidden h-dvh lg:block"
+        />
       </header>
       <section
         data-talk

@@ -27,7 +27,7 @@ export function AppShell({ user }: { user: User }) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="relative flex min-h-dvh flex-col overflow-x-clip">
       <a
         href="#content"
         className="on-cream sr-only z-20 rounded-control bg-card px-4 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2"

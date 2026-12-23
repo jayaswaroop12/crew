@@ -9,8 +9,11 @@ export type Photo = { copy: HTMLElement; left: number; top: number; width: numbe
  * It leaves slowly while the real page has already changed.
  */
 export function takePhoto(page: HTMLElement): Photo {
-  const { left, top, width } = page.getBoundingClientRect()
   const copy = page.cloneNode(true) as HTMLElement
+  const { transform } = page.style
+  page.style.transform = 'none' // it may be on the move: we want its real place
+  const { left, top, width } = page.getBoundingClientRect()
+  page.style.transform = transform
   const canvases = copy.querySelectorAll('canvas')
   page.querySelectorAll('canvas').forEach((canvas, i) => {
     canvas.dispatchEvent(new Event(DRAW_NOW))

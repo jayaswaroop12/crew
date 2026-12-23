@@ -5,10 +5,12 @@ import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
 import { AuthProvider } from '@/auth/auth-provider'
 import { GuestOnly, RequireAuth } from '@/auth/route-guards'
 import { AuthStage } from '@/components/auth-stage'
+import { Cube } from '@/components/cube'
 import { OverviewLayout } from '@/components/overview-layout'
 import { PageBoundary } from '@/components/page-boundary'
 import { PageLoading } from '@/components/page-states'
 import { PageTheme } from '@/components/page-theme'
+import { ScrollToTop } from '@/components/scroll-to-top'
 import { Toaster } from '@/components/ui/toaster'
 import { ApiError } from '@/lib/api'
 
@@ -56,44 +58,49 @@ function App() {
       <AuthProvider>
         <BrowserRouter>
           <PageTheme />
-          <Pages>
-            <Routes>
-              <Route element={<GuestOnly />}>
-                <Route path="/" element={<HomePage />} />
-                <Route element={<AuthStage />}>
-                  <Route path="/auth" element={<AuthPage />} />
-                  <Route path="/verify-email" element={<VerifyEmailPage />} />
-                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <ScrollToTop />
+          <Cube>
+            <Pages>
+              <Routes>
+                <Route element={<GuestOnly />}>
+                  <Route path="/" element={<HomePage />} />
+                  <Route element={<AuthStage />}>
+                    <Route path="/auth" element={<AuthPage />} />
+                    <Route path="/verify-email" element={<VerifyEmailPage />} />
+                    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  </Route>
                 </Route>
-              </Route>
-              <Route element={<RequireAuth />}>
-                <Route element={<OverviewLayout />}>
-                  <Route path="/dashboard" element={<DashboardPage />} />
-                  <Route path="/events" element={<EventsPage />} />
-                  <Route path="/polls" element={<PollsPage />} />
-                  <Route path="/expenses" element={<ExpensesPage />} />
-                  <Route path="/community" element={<CommunitiesPage />} />
+                <Route element={<RequireAuth />}>
+                  <Route element={<OverviewLayout />}>
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/events" element={<EventsPage />} />
+                    <Route path="/polls" element={<PollsPage />} />
+                    <Route path="/expenses" element={<ExpensesPage />} />
+                    <Route path="/community" element={<CommunitiesPage />} />
+                    <Route path="/communities/:id" element={<CommunityLayout />}>
+                      <Route index element={<CommunityPage />} />
+                    </Route>
+                  </Route>
+                  <Route path="/communities/:id" element={<CommunityLayout />}>
+                    <Route path="members" element={<MembersPage />} />
+                    <Route path="events/new" element={<EventFormPage mode="create" />} />
+                    <Route path="events/:eventId" element={<EventDetailsPage />} />
+                    <Route path="events/:eventId/edit" element={<EventFormPage mode="edit" />} />
+                    <Route path="polls/new" element={<PollFormPage mode="create" />} />
+                    <Route path="polls/:pollId" element={<PollPage />} />
+                    <Route path="polls/:pollId/edit" element={<PollFormPage mode="edit" />} />
+                    <Route path="expenses" element={<CommunityExpensesPage />} />
+                    <Route path="expenses/new" element={<ExpenseFormPage mode="create" />} />
+                    <Route path="expenses/:expenseId" element={<ExpensePage />} />
+                    <Route path="expenses/:expenseId/edit" element={<ExpenseFormPage mode="edit" />} />
+                  </Route>
+                  <Route path="/join/:code" element={<JoinPage />} />
+                  <Route path="/notifications" element={<NotificationsPage />} />
                 </Route>
-                <Route path="/communities/:id" element={<CommunityLayout />}>
-                  <Route index element={<CommunityPage />} />
-                  <Route path="members" element={<MembersPage />} />
-                  <Route path="events/new" element={<EventFormPage mode="create" />} />
-                  <Route path="events/:eventId" element={<EventDetailsPage />} />
-                  <Route path="events/:eventId/edit" element={<EventFormPage mode="edit" />} />
-                  <Route path="polls/new" element={<PollFormPage mode="create" />} />
-                  <Route path="polls/:pollId" element={<PollPage />} />
-                  <Route path="polls/:pollId/edit" element={<PollFormPage mode="edit" />} />
-                  <Route path="expenses" element={<CommunityExpensesPage />} />
-                  <Route path="expenses/new" element={<ExpenseFormPage mode="create" />} />
-                  <Route path="expenses/:expenseId" element={<ExpensePage />} />
-                  <Route path="expenses/:expenseId/edit" element={<ExpenseFormPage mode="edit" />} />
-                </Route>
-                <Route path="/join/:code" element={<JoinPage />} />
-                <Route path="/notifications" element={<NotificationsPage />} />
-              </Route>
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </Pages>
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </Pages>
+          </Cube>
         </BrowserRouter>
       </AuthProvider>
       <Toaster />

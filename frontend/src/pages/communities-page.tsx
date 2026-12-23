@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Users } from 'lucide-react'
 import { CommunityActions } from '@/components/community-actions'
-import { CommunityGrid } from '@/components/community-grid'
+import { CommunityRows } from '@/components/community-rows'
 import { OverviewTitle } from '@/components/overview-layout'
 import { EmptyState, ErrorCard, LoadingCards } from '@/components/page-states'
 import { crewApi, keys } from '@/lib/crew-api'
@@ -20,7 +20,7 @@ export function CommunitiesPage() {
         communities.data.length > 0 ? (
           <>
             <h2 className="sr-only">All communities</h2>
-            <CommunityGrid communities={communities.data} events={events.data} />
+            <CommunityRows communities={communities.data} events={events.data} />
           </>
         ) : (
           <EmptyState icon={Users} title="No communities yet">

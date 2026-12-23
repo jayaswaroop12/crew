@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { CalendarDays } from 'lucide-react'
+import { EventRow } from '@/components/event-row'
 import { OverviewTitle } from '@/components/overview-layout'
 import { EmptyState, ErrorCard, LoadingCards } from '@/components/page-states'
-import { Card } from '@/components/ui/card'
-import { UpcomingEventItem } from '@/components/upcoming-event-item'
 import { crewApi, keys } from '@/lib/crew-api'
 
 /** The "Events" menu link: upcoming events of all my communities. */
@@ -12,17 +11,14 @@ export function EventsPage() {
   return (
     <div className="grid gap-6">
       <title>Events | Crew</title>
-      <OverviewTitle title="Events">Upcoming events from all your communities</OverviewTitle>
+      <OverviewTitle title="Events">Events from all your communities. Tap an answer to change it.</OverviewTitle>
       {events.data ? (
         events.data.length > 0 ? (
-          <Card>
-            <h2 className="sr-only">Upcoming events</h2>
-            <ul className="grid gap-5">
-              {events.data.map((event) => (
-                <UpcomingEventItem key={event.id} event={event} />
-              ))}
-            </ul>
-          </Card>
+          <ul className="grid gap-3.5">
+            {events.data.map((event, i) => (
+              <EventRow key={event.id} event={event} index={i} />
+            ))}
+          </ul>
         ) : (
           <EmptyState icon={CalendarDays} title="No upcoming events">
             When a community plans an event, it will appear here.
