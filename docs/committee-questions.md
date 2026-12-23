@@ -80,15 +80,20 @@ There are 337 automated tests: 228 for the backend and 109 for the website. One 
 admin, member, outsider and visitor. It also fails if someone adds an endpoint and forgets to test it. The tests cover
 99% of the service code. That shows the code was run, not that it has no mistakes.
 
-**15. What are the limits of the project?**
+**15. What is Docker good for here?**
+A container is a small package with a program and everything it needs. `compose.yaml` starts three of them: the database,
+the backend and nginx with the website. So Crew runs the same way on every computer, with one command. After every
+upload, GitHub also runs all tests and starts these containers by itself.
+
+**16. What are the limits of the project?**
 - After logout, an old access token still works until it expires, 15 minutes at most.
 - Rate limits are kept in memory, so they start again when the server restarts.
 - Crew records payments but does not move real money.
 - A stranger can block someone's login for some minutes by typing wrong passwords. Choosing a new password ends the
   block.
-- Not built yet: Docker Compose and automatic tests on GitHub. They are planned for Day 31.
+- The Docker version is made for one computer. A public website would also need HTTPS and a server.
 
-**16. Did you build this alone? Did you use AI?**
+**17. Did you build this alone? Did you use AI?**
 Answer this one honestly, following your college's rules: Claude Code helped to plan, write and test the code. Then
 show what you understand. Good practice: explain one request from the button to the database, without notes.
 

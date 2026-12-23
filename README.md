@@ -1,10 +1,30 @@
 # Crew
 
+[![Tests](https://github.com/jayaswaroop12/crew/actions/workflows/ci.yml/badge.svg)](https://github.com/jayaswaroop12/crew/actions/workflows/ci.yml)
+
 A secure website where groups of friends create communities, plan events, vote in polls and split
 expenses.
 
 Internship project: *Secure Full Stack Development of a Community and Event Management Application with JWT
 Authentication and Role-Based Access Control*.
+
+![Community page with events, a poll, balances and recent activity](docs/screenshots/community.png)
+
+| Dashboard | Expenses and settling up |
+|---|---|
+| ![Dashboard with communities and next events](docs/screenshots/dashboard.png) | ![Expenses, balances and suggested payments](docs/screenshots/expenses.png) |
+| **Poll with live results** | **Members and roles** |
+| ![Poll page with result bars](docs/screenshots/poll.png) | ![Members table with roles](docs/screenshots/members.png) |
+
+<details>
+<summary>More screenshots: registering, an event, notifications and the phone version</summary>
+
+| | |
+|---|---|
+| ![Register and log in](docs/screenshots/register.png) | ![Event with attendees](docs/screenshots/event.png) |
+| ![Notifications](docs/screenshots/notifications.png) | <img src="docs/screenshots/phone-community.png" width="240" alt="Community page on a phone"> <img src="docs/screenshots/phone-expenses.png" width="240" alt="Expenses on a phone"> |
+
+</details>
 
 ## Features
 
@@ -23,6 +43,30 @@ Authentication and Role-Based Access Control*.
 - **Backend:** Java 25, Spring Boot 4, Spring Security, JPA/Hibernate, Flyway, PostgreSQL 18
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS, shadcn/ui, TanStack Query
 - **Tests:** JUnit 5, MockMvc and Testcontainers for the backend; Vitest and Testing Library for the frontend
+- **Packaging:** Docker Compose, nginx, GitHub Actions
+
+## Quick start with Docker
+
+You only need [Docker Desktop](https://www.docker.com/products/docker-desktop/). In PowerShell, in the project folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run-docker.ps1
+```
+
+The first start takes some minutes. Then Crew runs at http://localhost:3000, with its own empty database.
+
+| Command | What it does |
+|---|---|
+| `.\run-docker.ps1` | Builds and starts the database, the backend and the website. Creates `.env` with random secrets if it is missing |
+| `.\run-docker.ps1 logs backend` | Shows the messages of the backend, and the 6-digit codes for new accounts |
+| `.\run-docker.ps1 down` | Stops everything. The data stays |
+| `.\run-docker.ps1 down --volumes` | Stops everything and **deletes the data** of the Docker version |
+
+If Windows refuses a short command, put `powershell -ExecutionPolicy Bypass -File` in front of it.
+On macOS or Linux, copy `.env.example` to `.env`, fill in `DB_PASSWORD` and `JWT_SECRET`, and run
+`docker compose up --build --wait`.
+
+Everything below is for working on the code, without Docker.
 
 ## Set up (once, on Windows)
 
@@ -96,6 +140,27 @@ To attack a separate copy of Crew with OWASP ZAP (needs Docker Desktop and 10 to
 node scripts/security-scan.mjs
 ```
 
+GitHub runs all tests by itself after every upload, and also starts the whole project in Docker
+([ci.yml](.github/workflows/ci.yml)).
+
+## API
+
+51 endpoints, all under `/api`. The [access matrix](docs/access-matrix.md) shows who may use each one. While the backend
+runs, http://localhost:8081/swagger-ui describes them all with examples.
+
+| Area | Endpoints |
+|---|---|
+| Account | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/verify-email`, `/auth/resend-code`, `/auth/forgot-password`, `/auth/reset-password` |
+| Me | `GET /me`, `/me/events`, `/me/polls`, `/me/balances`, `/me/notifications`, `/me/notifications/unread-count`; `PUT /me/notifications/{id}/read`, `/me/notifications/read-all` |
+| Communities | `GET`, `POST /communities`; `GET`, `DELETE /communities/{id}`; `POST /communities/{id}/invite-code`; `GET /invites/{code}`; `POST /invites/{code}/join` |
+| Members | `GET /communities/{id}/members`; `PATCH`, `DELETE /communities/{id}/members/{memberId}`; `DELETE /communities/{id}/members/me` |
+| Events | `GET`, `POST /communities/{id}/events`; `GET`, `PUT`, `DELETE /communities/{id}/events/{eventId}`; `PUT .../rsvp`; `GET .../rsvps`; `GET /communities/{id}/activity` |
+| Polls | `GET`, `POST /communities/{id}/polls`; `GET`, `PUT`, `DELETE /communities/{id}/polls/{pollId}`; `PUT .../vote` |
+| Expenses | `GET`, `POST /communities/{id}/expenses`; `GET`, `PUT`, `DELETE /communities/{id}/expenses/{expenseId}`; `GET /communities/{id}/balances`; `GET`, `POST /communities/{id}/settlements`; `DELETE /communities/{id}/settlements/{settlementId}` |
+| Health | `GET /health` |
+
+Every error has the same form: `timestamp`, `status`, `error`, `message`, `path` and `fieldErrors`.
+
 ## Folders
 
 | Folder | What is inside |
@@ -104,6 +169,7 @@ node scripts/security-scan.mjs
 | `frontend` | The website ([more about it](frontend/README.md)) |
 | `docs` | [Access matrix](docs/access-matrix.md), [ER diagram](docs/er-diagram.md), [committee questions](docs/committee-questions.md), [security scan](docs/security/README.md) and the Month 1 documents |
 | `scripts` | Database setup, the live data viewer and the security scan |
+| `compose.yaml` | Describes the three Docker containers |
 
 ## Security in short
 
@@ -119,4 +185,12 @@ node scripts/security-scan.mjs
 - The website and the API are scanned with OWASP ZAP ([results](docs/security/README.md)).
 - Nobody can log in before proving their email address. Only a keyed hash (HMAC) of each code is stored.
 - Only the person who receives money can confirm a payment. The server calculates every share, without losing a paisa.
+- In Docker, the programs run without administrator rights and cannot change their own files. Only nginx can be reached
+  from outside, and only from the same computer.
 - Secrets are in `.env`, which Git ignores. [.env.example](.env.example) shows what it needs.
+
+## Before putting Crew on the internet
+
+- Use HTTPS, and set `COOKIE_SECURE=true`. The Docker version is for one computer and has no HTTPS yet.
+- Set `FRONTEND_ORIGIN` to the real address, and leave `SWAGGER_ENABLED` out.
+- Set `MAIL_MODE=smtp`, so that people really receive their codes.

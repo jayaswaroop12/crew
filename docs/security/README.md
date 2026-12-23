@@ -14,10 +14,12 @@ It needs Docker Desktop with the image `ghcr.io/zaproxy/zaproxy:bare`, and takes
 | Part | High | Medium | Low | Report |
 |---|---|---|---|---|
 | Website | 0 | 2 | 0 | [zap-website.html](zap-website.html) |
+| Website in Docker | 0 | 1 | 0 | [zap-docker.html](zap-docker.html) |
 | API as a visitor | 0 | 1 | 0 | [zap-visitor.html](zap-visitor.html) |
 | API as a member | 0 | 1 | 1 | [zap-member.html](zap-member.html) |
 | API as the owner | 0 | 1 | 1 | [zap-owner.html](zap-owner.html) |
 
+The script scans every part except the Docker version, which we scanned by hand in the same way.
 ZAP and our setup sent 204,572 requests to the copy of the backend. None of them caused a server error (`5xx`).
 
 ## What the first scan led to
