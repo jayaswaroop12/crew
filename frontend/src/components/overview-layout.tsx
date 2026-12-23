@@ -14,14 +14,17 @@ import { cn } from '@/lib/utils'
 
 type Spot = Pick<Look, 'x' | 'y' | 'size'>
 
+const indexOf = (pathname: string) => mainPages.findIndex(({ area }) => area === areaOf(pathname))
+
 /**
  * The stage of the five main pages and of one community. The friends, the big words and the slanted panel stay on the
  * screen when the page changes, so that they can move to their next place. lib/stage.ts moves them.
  */
 export function OverviewLayout() {
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
   const navigate = useNavigate()
-  const index = Math.max(0, mainPages.findIndex(({ area }) => area === areaOf(pathname)))
+  const index = Math.max(0, indexOf(pathname))
   const inside = pathname.startsWith('/communities/')
   const root = useRef<HTMLDivElement>(null)
   const scene = useRef<HTMLDivElement>(null)
@@ -42,7 +45,7 @@ export function OverviewLayout() {
     showArea(index)
     rise.to(inside ? 1 : 0)
     stage.current?.show(mainSlide.goal, inside)
-  }, [index, inside])
+  }, [index, inside, location])
 
   // Where the friend stands: the two empty places in the scene say it, for every screen size
   useEffect(() => {
@@ -92,10 +95,17 @@ export function OverviewLayout() {
       const free = target === document.body || target.closest('main, nav') !== null
       if (free && !target.closest('input, textarea, select, [role=combobox], [data-keys]')) goTo(Math.round(mainSlide.goal) + way)
     }
+    // The "back" button of the browser: the friends walk at once, even if the page was not loaded yet
+    function back() {
+      const page = indexOf(window.location.pathname)
+      if (page >= 0) showArea(page)
+    }
     window.addEventListener('keydown', press)
+    window.addEventListener('popstate', back)
     return () => {
       stopSwiping()
       window.removeEventListener('keydown', press)
+      window.removeEventListener('popstate', back)
     }
   }, [navigate])
 
@@ -117,7 +127,7 @@ export function OverviewLayout() {
   }, [])
 
   return (
-    <div ref={root} data-overview className={cn('touch-pan-y touch-pinch-zoom', !inside && 'lg:cursor-grab lg:active:cursor-grabbing')}>
+    <div ref={root} data-overview className={cn('flow-root touch-pan-y touch-pinch-zoom', !inside && 'lg:cursor-grab lg:active:cursor-grabbing')}>
       <div
         data-panel
         aria-hidden="true"
@@ -145,6 +155,8 @@ export function OverviewLayout() {
         onLeave={(photo) => stage.current?.leave(photo)}
         className={cn(
           '@container min-w-0 cursor-auto',
+          // On the slanted panel the lighter colour stands out, not the darker one
+          inside && '[--color-accent:var(--color-background)] [--color-shade:var(--color-background)]',
           !inside && 'mt-[230px] lg:mt-0 lg:ml-[54%] lg:flex lg:min-h-[calc(100dvh-210px)] lg:flex-col lg:justify-center',
         )}
       >

@@ -8,21 +8,22 @@ expenses.
 Internship project: *Secure Full Stack Development of a Community and Event Management Application with JWT
 Authentication and Role-Based Access Control*.
 
-![Community page with events, a poll, balances and recent activity](docs/screenshots/community.png)
+![Home page with big letters, a spinning 3D phone and four small friends](docs/screenshots/home.png)
 
-| Dashboard | Expenses and settling up |
+| Dashboard | A community |
 |---|---|
-| ![Dashboard with communities and next events](docs/screenshots/dashboard.png) | ![Expenses, balances and suggested payments](docs/screenshots/expenses.png) |
-| **Poll with live results** | **Members and roles** |
-| ![Poll page with result bars](docs/screenshots/poll.png) | ![Members table with roles](docs/screenshots/members.png) |
+| ![Dashboard with a 3D friend, four numbers and the next events as cards](docs/screenshots/dashboard.png) | ![Community page with sliding cards for people, events, polls and balances](docs/screenshots/community.png) |
+| **Events from all communities** | **Poll with live results** |
+| ![List of events with one button for each answer](docs/screenshots/events.png) | ![Poll page with result bars](docs/screenshots/poll.png) |
 
 <details>
-<summary>More screenshots: registering, an event, notifications and the phone version</summary>
+<summary>More screenshots: registering, an event, members, expenses, notifications and the phone version</summary>
 
 | | |
 |---|---|
 | ![Register and log in](docs/screenshots/register.png) | ![Event with attendees](docs/screenshots/event.png) |
-| ![Notifications](docs/screenshots/notifications.png) | <img src="docs/screenshots/phone-community.png" width="240" alt="Community page on a phone"> <img src="docs/screenshots/phone-expenses.png" width="240" alt="Expenses on a phone"> |
+| ![Members table with roles](docs/screenshots/members.png) | ![Expenses, balances and suggested payments](docs/screenshots/expenses.png) |
+| ![Notifications](docs/screenshots/notifications.png) | <img src="docs/screenshots/phone-dashboard.png" width="200" alt="Dashboard on a phone"> <img src="docs/screenshots/phone-community.png" width="200" alt="Community page on a phone"> <img src="docs/screenshots/phone-expenses.png" width="200" alt="Expenses on a phone"> |
 
 </details>
 
@@ -42,6 +43,8 @@ Authentication and Role-Based Access Control*.
 
 - **Backend:** Java 25, Spring Boot 4, Spring Security, JPA/Hibernate, Flyway, PostgreSQL 18
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS, shadcn/ui, TanStack Query
+- **3D:** WebGL2 without a 3D library, about 7 kB. Crew also works without 3D, and nothing moves for people who asked
+  their computer for less movement
 - **Tests:** JUnit 5, MockMvc and Testcontainers for the backend; Vitest and Testing Library for the frontend
 - **Packaging:** Docker Compose, nginx, GitHub Actions
 

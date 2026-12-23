@@ -77,7 +77,7 @@ export function DashboardPage() {
 
 function Stat({ label, value, green }: { label: string; value: ReactNode; green?: boolean }) {
   return (
-    <section className="grid content-start gap-1 border-l-2 px-4 nth-[2n+1]:border-l-0 @lg:nth-3:border-l-2">
+    <section className="flex flex-col justify-between gap-1 border-l-2 px-4 nth-[2n+1]:border-l-0 @lg:nth-3:border-l-2">
       <p className="text-small leading-tight font-semibold">{label}</p>
       <p className={cn('flex h-9 items-center font-heading text-4xl leading-none font-black wrap-anywhere', green && 'text-success')}>{value}</p>
     </section>

@@ -60,10 +60,11 @@ export function CardDeck({ label, cards, start = 0, heading, cardWidth, classNam
 
   useEffect(() => {
     if (slide.goal > last) slide.to(Math.max(0, last)) // the last card has disappeared
-    if (!deck.current || last < 1) return
+    const first = deck.current?.firstElementChild
+    if (!deck.current || !(first instanceof HTMLElement) || last < 1) return
     return swipe(deck.current, {
       slide,
-      step: () => (deck.current?.firstElementChild as HTMLElement).offsetWidth * 0.8,
+      step: () => first.offsetWidth * 0.8,
       range: () => [0, last],
       onEnd: (card) => {
         setChosen(card)

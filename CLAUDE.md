@@ -183,7 +183,7 @@ Bills and Friends. Each slide comes in from the right with a slanted edge in its
    "Create community" and "Join with invite code"; one cream strip with 4 numbers (Communities, Upcoming events, Open
    polls, "You are owed" in green); "Next up": the next 5 events as sliding 3D cards (date, community, title, time, and a
    button with my answer that turns the card around to Going, Maybe, Can't go), with a link to all events; then "Your
-   communities" as rows (member count, name, role tag, next event, "Open community" button).
+   communities" as rows (member count, name, role tag, next event, "Open" button).
 3. **Community page (`/communities/:id`)**: slides up over the ring colour with the small crown friend. "You are the <role>"
    tag, a link back to all communities, the community name as the big title, the description, a summary line (members,
    events, open polls) and "Copy invite link" (Owner and Admin). Below, five sliding cards, Events in front:
