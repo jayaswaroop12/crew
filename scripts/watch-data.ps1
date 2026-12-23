@@ -27,7 +27,9 @@ $views = @(
                ORDER BY n.id DESC LIMIT 5' },
     @{ Title = 'activity_log (newest 5)'; Head = 'id', 'user', 'action'; Width = 5, 16, 44
         Sql = 'SELECT a.id, u.name, a.action FROM activity_log a JOIN users u ON u.id = a.user_id
-               ORDER BY a.id DESC LIMIT 5' }
+               ORDER BY a.id DESC LIMIT 5' },
+    @{ Title = 'audit_log (newest 6 security events)'; Head = 'id', 'event', 'user', 'address', 'details'; Width = 5, 21, 6, 16, 50
+        Sql = 'SELECT id, event, user_id, ip_address, details FROM audit_log ORDER BY id DESC LIMIT 6' }
 )
 
 # Makes every column the same width, so the rows line up.

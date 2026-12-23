@@ -1,9 +1,14 @@
 package com.example.crew.exception;
 
 import com.example.crew.dto.ErrorResponse;
+import com.example.crew.entity.AuditEvent;
+import com.example.crew.security.LoggedInUser;
+import com.example.crew.service.AuditService;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -27,6 +32,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    private final AuditService audit;
+
+    public GlobalExceptionHandler(AuditService audit) {
+        this.audit = audit;
+    }
+
     @ExceptionHandler(EmailAlreadyUsedException.class)
     ResponseEntity<Object> handleEmailAlreadyUsed(EmailAlreadyUsedException ex, WebRequest request) {
         return build(HttpStatus.CONFLICT, ex.getMessage(), Map.of("email", ex.getMessage()), request);
@@ -39,7 +50,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ForbiddenException.class)
     ResponseEntity<Object> handleForbidden(ForbiddenException ex, WebRequest request) {
+        Long userId = LoggedInUser.idOrNull();
+        if (userId != null) { // a refused login is already in the audit log
+            HttpServletRequest refused = ((ServletWebRequest) request).getRequest();
+            audit.record(AuditEvent.ACCESS_DENIED, userId, refused.getMethod() + " " + refused.getRequestURI());
+        }
         return build(HttpStatus.FORBIDDEN, ex.getMessage(), Map.of(), request);
+    }
+
+    @ExceptionHandler(TooManyAttemptsException.class)
+    ResponseEntity<Object> handleTooManyAttempts(TooManyAttemptsException ex, WebRequest request) {
+        ResponseEntity<Object> response = build(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), Map.of(), request);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getWait().toSeconds())).body(response.getBody());
     }
 
     @ExceptionHandler(NotFoundException.class)
@@ -56,6 +79,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<Object> handleInvalidField(InvalidFieldException ex, WebRequest request) {
         return build(HttpStatus.BAD_REQUEST, "Please check your input", Map.of(ex.getField(), ex.getMessage()),
                 request);
+    }
+
+    /** The part of the address after "?" is broken. That is the caller's mistake, not ours. */
+    @ExceptionHandler(InvalidParameterException.class)
+    ResponseEntity<Object> handleBrokenAddress(InvalidParameterException ex, WebRequest request) {
+        return build(HttpStatus.BAD_REQUEST, "The address has an invalid value", Map.of(), request);
     }
 
     /** Anything unexpected: full details in the log, nothing technical for the user. */

@@ -103,7 +103,7 @@ Windows 64-bit. Use PowerShell commands and Windows paths. Prefer winget.
 - rsvps (id, event_id, user_id, status, updated_at, unique event_id+user_id)
 - activity_log (id, community_id, user_id, action, created_at)
 - Later: polls, poll_options, poll_votes, expenses, expense_splits, settlements, notifications,
-  email_verification_tokens, password_reset_tokens
+  email_verification_tokens, password_reset_tokens, audit_log (security events, kept for 90 days)
 
 ## UI design (APPROVED)
 This is the approved design. Build the frontend exactly like this. If the user wants a change, update this

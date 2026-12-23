@@ -1,6 +1,7 @@
 package com.example.crew.service;
 
 import com.example.crew.dto.MemberResponse;
+import com.example.crew.entity.AuditEvent;
 import com.example.crew.entity.CommunityMember;
 import com.example.crew.entity.CommunityRole;
 import com.example.crew.entity.NotificationType;
@@ -27,10 +28,11 @@ public class MemberService {
     private final CommunityAccessService access;
     private final ActivityService activity;
     private final NotificationService notifications;
+    private final AuditService audit;
 
     public MemberService(CommunityMemberRepository members, RsvpRepository rsvps, PollVoteRepository pollVotes,
             BalanceService balances, CommunityAccessService access, ActivityService activity,
-            NotificationService notifications) {
+            NotificationService notifications, AuditService audit) {
         this.members = members;
         this.rsvps = rsvps;
         this.pollVotes = pollVotes;
@@ -38,6 +40,7 @@ public class MemberService {
         this.access = access;
         this.activity = activity;
         this.notifications = notifications;
+        this.audit = audit;
     }
 
     /** Lists the owner first, then admins, then members. Only the owner and admins receive the emails. */
@@ -63,6 +66,8 @@ public class MemberService {
         }
         if (target.getRole() != newRole) {
             target.setRole(newRole); // JPA saves this change by itself at the end of the transaction
+            audit.record(AuditEvent.ROLE_CHANGED, userId,
+                    "community " + communityId + ": user " + targetUserId + " is now " + newRole);
             String name = target.getUser().getName();
             activity.record(owner.getCommunity(), owner.getUser(),
                     newRole == CommunityRole.ADMIN ? "made " + name + " an admin" : "made " + name + " a member");
@@ -90,6 +95,7 @@ public class MemberService {
         deleteMembership(target);
         activity.record(actor.getCommunity(), actor.getUser(), "removed " + target.getUser().getName());
         notifications.tellRemoved(target.getUser(), actor);
+        audit.record(AuditEvent.MEMBER_REMOVED, userId, "community " + communityId + ": user " + targetUserId);
     }
 
     /** Anyone except the owner can leave, but only after settling up. */

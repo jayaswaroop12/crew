@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.example.crew.config.RateLimitProperties;
 import com.example.crew.dto.LoginRequest;
 import com.example.crew.dto.RegisterRequest;
 import com.example.crew.exception.EmailAlreadyUsedException;
@@ -33,7 +34,8 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         when(passwordEncoder.encode(any())).thenReturn("dummy-hash");
-        authService = new AuthService(users, passwordEncoder, tokenService, refreshTokenService, codes);
+        authService = new AuthService(users, passwordEncoder, tokenService, refreshTokenService, codes,
+                mock(AuditService.class), new RateLimitProperties(1, 1, 1, 1, 1, 10, 1));
     }
 
     @Test

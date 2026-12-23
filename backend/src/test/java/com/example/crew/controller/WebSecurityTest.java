@@ -3,7 +3,11 @@ package com.example.crew.controller;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -15,11 +19,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.crew.config.JwtConfig;
 import com.example.crew.config.SecurityConfig;
 import com.example.crew.dto.LoginResponse;
+import com.example.crew.entity.AuditEvent;
 import com.example.crew.security.ErrorResponseWriter;
 import com.example.crew.security.RefreshCookieFactory;
 import com.example.crew.security.RestAuthenticationEntryPoint;
+import com.example.crew.service.AuditService;
 import com.example.crew.service.AuthService;
 import com.example.crew.service.IssuedTokens;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,7 +43,8 @@ import org.springframework.test.web.servlet.ResultActions;
         "app.rate-limit.register-per-hour=2",
         "app.rate-limit.refresh-per-minute=2",
         "app.rate-limit.check-code-per-minute=2",
-        "app.rate-limit.send-code-per-hour=2"})
+        "app.rate-limit.send-code-per-hour=2",
+        "app.rate-limit.requests-per-minute=8"})
 @Import({SecurityConfig.class, JwtConfig.class, RestAuthenticationEntryPoint.class, ErrorResponseWriter.class,
         RefreshCookieFactory.class})
 class WebSecurityTest {
@@ -45,6 +53,7 @@ class WebSecurityTest {
 
     @Autowired private MockMvc mockMvc;
     @MockitoBean private AuthService authService;
+    @MockitoBean private AuditService audit;
 
     @BeforeEach
     void setUp() {
@@ -70,12 +79,48 @@ class WebSecurityTest {
     void limitsEveryOtherLoginEndpointSeparately() throws Exception {
         for (String path : new String[] {"/api/auth/register", "/api/auth/refresh", "/api/auth/verify-email",
                 "/api/auth/resend-code", "/api/auth/forgot-password", "/api/auth/reset-password"}) {
+            String address = "10.0.1." + path.length(); // all these paths have a different length
             for (int i = 0; i < 2; i++) {
-                login(path, "10.0.0.3");
+                login(path, address);
             }
-            login(path, "10.0.0.3").andExpect(status().isTooManyRequests());
+            login(path, address).andExpect(status().isTooManyRequests());
+            login("/api/auth/login", address).andExpect(status().isOk());
         }
-        login("/api/auth/login", "10.0.0.3").andExpect(status().isOk());
+    }
+
+    @Test
+    void limitsAllRequestsOfOneUserButNotTheOthers() throws Exception {
+        for (int i = 0; i < 8; i++) {
+            asUser("17", "10.0.0.6").andExpect(status().isNotFound());
+        }
+        asUser("17", "10.0.0.7").andExpect(status().isTooManyRequests()); // another address does not help
+        asUser("18", "10.0.0.6").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void writesABlockedAddressDownOnlyOnce() throws Exception {
+        for (int i = 0; i < 7; i++) {
+            login("/api/auth/login", "10.0.0.8");
+        }
+        verify(audit, times(1)).record(AuditEvent.TOO_MANY_REQUESTS, null, "limit: login");
+    }
+
+    @Test
+    void refusesLargeRequestsBeforeReadingThem() throws Exception {
+        String large = "{\"email\":\"" + "a".repeat(100 * 1024) + "\"}";
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(large)
+                        .header("Origin", OUR_SITE))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(header().string("Access-Control-Allow-Origin", OUR_SITE))
+                .andExpect(jsonPath("$.message").value("This request is too large"));
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void refusesRequestsThatHideTheirSize() throws Exception {
+        mockMvc.perform(post("/api/auth/login").header("Transfer-Encoding", "chunked"))
+                .andExpect(status().isLengthRequired());
+        verifyNoInteractions(authService);
     }
 
     @Test
@@ -114,6 +159,16 @@ class WebSecurityTest {
     }
 
     @Test
+    void aBrokenAddressIsNotAServerError() throws Exception {
+        // The real Tomcat throws this for an address like /api/me/notifications?=
+        when(authService.login(any())).thenThrow(new InvalidParameterException("Invalid chunk"));
+
+        login("/api/auth/login", "10.0.0.9")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("The address has an invalid value"));
+    }
+
+    @Test
     void sendsSecureHeaders() throws Exception {
         mockMvc.perform(get("/api/me"))
                 .andExpect(status().isUnauthorized())
@@ -130,6 +185,14 @@ class WebSecurityTest {
                     request.setRemoteAddr(address);
                     return request;
                 }));
+    }
+
+    /** The address does not exist, so an allowed request ends with 404. */
+    private ResultActions asUser(String id, String address) throws Exception {
+        return mockMvc.perform(get("/api/nothing-here").with(jwt().jwt(token -> token.subject(id))).with(request -> {
+            request.setRemoteAddr(address);
+            return request;
+        }));
     }
 
     private ResultActions refreshFromOurSite() throws Exception {

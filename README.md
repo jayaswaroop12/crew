@@ -90,14 +90,20 @@ npm --prefix frontend test
 `verify` runs all backend tests in a temporary database. It fails if less than 70% of the service and security
 code is tested, or if an endpoint is missing from the role tests.
 
+To attack a separate copy of Crew with OWASP ZAP (needs Docker Desktop and 10 to 20 minutes):
+
+```powershell
+node scripts/security-scan.mjs
+```
+
 ## Folders
 
 | Folder | What is inside |
 |---|---|
 | `backend` | The server: controllers, services, repositories, security and database migrations |
 | `frontend` | The website ([more about it](frontend/README.md)) |
-| `docs` | [Access matrix](docs/access-matrix.md), [ER diagram](docs/er-diagram.md), [committee questions](docs/committee-questions.md) and the Month 1 documents |
-| `scripts` | Database setup and the live data viewer |
+| `docs` | [Access matrix](docs/access-matrix.md), [ER diagram](docs/er-diagram.md), [committee questions](docs/committee-questions.md), [security scan](docs/security/README.md) and the Month 1 documents |
+| `scripts` | Database setup, the live data viewer and the security scan |
 
 ## Security in short
 
@@ -105,7 +111,12 @@ code is tested, or if an endpoint is missing from the role tests.
 - The access token lasts 15 minutes and stays in the browser's memory. The refresh token lasts 7 days, works once
   and is kept in a cookie that JavaScript cannot read.
 - The server checks the login and the role on every request. Hiding a button is only for convenience.
-- Login, registration, token renewal and all email codes have rate limits.
+- Login, registration, token renewal and all email codes have rate limits. After 10 wrong passwords, one account must
+  wait, no matter where the tries come from. All other requests are limited too: 300 per minute and user.
+- Requests above 100 KB, texts with harmful invisible characters and impossible dates are refused.
+- Security events (failed logins, refused access, role changes and more) are written to an audit log for 90 days.
+- The finished website tells the browser to run only our own scripts (Content Security Policy).
+- The website and the API are scanned with OWASP ZAP ([results](docs/security/README.md)).
 - Nobody can log in before proving their email address. Only a keyed hash (HMAC) of each code is stored.
 - Only the person who receives money can confirm a payment. The server calculates every share, without losing a paisa.
 - Secrets are in `.env`, which Git ignores. [.env.example](.env.example) shows what it needs.

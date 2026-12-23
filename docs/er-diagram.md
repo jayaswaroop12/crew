@@ -1,6 +1,6 @@
 # ER Diagram
 
-PostgreSQL tables after Day 27 (Flyway migrations V1 to V6). All ids are `BIGINT` numbers created by
+The 17 PostgreSQL tables after Day 30 (Flyway migrations V1 to V7). All ids are `BIGINT` numbers created by
 PostgreSQL. All times are stored with a time zone.
 
 ```mermaid
@@ -161,9 +161,23 @@ erDiagram
         numeric amount
         timestamptz created_at
     }
+    audit_log {
+        bigint id PK
+        varchar event "LOGIN_FAILED, ACCESS_DENIED, ROLE_CHANGED, ..."
+        bigint user_id "null if unknown, no foreign key"
+        varchar ip_address
+        varchar details "never a password, code, token or typed email"
+        timestamptz created_at
+    }
 ```
 
 `PK` = primary key, `FK` = foreign key, `UK` = unique. `||--o{` means one to many.
+
+## The audit log stands alone
+
+`activity_log` is for members ("Asha created an event"). `audit_log` is for security ("wrong password for user 17 from
+this address"). Its `user_id` has no foreign key on purpose, so an entry stays even if the account is deleted. Entries
+are removed after 90 days.
 
 ## Balances are calculated, not stored
 

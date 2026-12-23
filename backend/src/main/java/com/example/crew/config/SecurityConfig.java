@@ -2,7 +2,9 @@ package com.example.crew.config;
 
 import com.example.crew.security.ErrorResponseWriter;
 import com.example.crew.security.RateLimitFilter;
+import com.example.crew.security.RequestSizeFilter;
 import com.example.crew.security.RestAuthenticationEntryPoint;
+import com.example.crew.service.AuditService;
 import jakarta.servlet.DispatcherType;
 import java.time.Duration;
 import java.util.List;
@@ -22,6 +24,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -38,15 +41,18 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, RestAuthenticationEntryPoint entryPoint,
-            ErrorResponseWriter errorWriter, RateLimitProperties rateLimits,
+            ErrorResponseWriter errorWriter, RateLimitProperties rateLimits, AuditService audit,
             @Value("${app.frontend-origin}") String frontendOrigin) throws Exception {
         return http
                 // The access token travels in a header, and the refresh cookie is SameSite=Strict,
                 // so another website cannot misuse a login (CSRF).
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsRules(frontendOrigin)))
-                // After CORS, so the browser lets our React app read the 429 message
-                .addFilterAfter(new RateLimitFilter(rateLimits, errorWriter), CorsFilter.class)
+                // After CORS, so the browser lets our React app read the error message
+                .addFilterAfter(new RequestSizeFilter(errorWriter), CorsFilter.class)
+                // After the token check, so that the limit can count per user
+                .addFilterAfter(new RateLimitFilter(rateLimits, errorWriter, audit),
+                        BearerTokenAuthenticationFilter.class)
                 // The server keeps no login session. Every request must bring its token.
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(headers -> headers

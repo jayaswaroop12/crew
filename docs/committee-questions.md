@@ -40,41 +40,55 @@ Only as a BCrypt hash, which cannot be turned back into the password. BCrypt is 
 salt, so guessing is expensive and equal passwords have different hashes.
 
 **8. Someone tries thousands of passwords or email codes. What happens?**
-After 10 logins per minute from one address, the server answers `429` (too many requests). An email code stops
-working after 5 wrong tries or 15 minutes. A wrong email and a wrong password give the same message, so an attacker
-cannot find out who has an account by logging in.
+After 10 logins per minute from one address, the server answers `429` (too many requests). After 10 wrong passwords
+in 15 minutes, one account must wait, even if the tries come from many addresses. An email code stops working after 5
+wrong tries or 15 minutes. A wrong email and a wrong password give the same message, so an attacker cannot find out who
+has an account by logging in. (`RateLimiter.java`)
 
 **9. Is CSRF protection switched off? Is that safe?**
 CSRF means that another website secretly uses your login cookie. Our API does not use a cookie for normal requests:
 the access token is sent in a header, and another website does not know it. The only cookie is the refresh cookie, and
 `SameSite=Strict` stops the browser from sending it for other websites. (`RefreshCookieFactory.java`)
 
+**10. How would you notice an attack?**
+Failed logins, refused access, role changes and blocked requests are written to the `audit_log` table, with the time,
+the user and the IP address. It never contains passwords, codes or typed emails. Entries are deleted after 90 days,
+because an IP address is personal data. (`AuditService.java`)
+
+**11. What did the security scan find?**
+OWASP ZAP attacked a separate copy of Crew as visitor, member and owner. It found no real high-risk problem, but it led
+us to three bugs: an invisible character (`NUL`) and a broken address made the server answer `500`, and a plain number
+was accepted as a date. All are fixed and tested. It also reported a high-risk "path traversal" that was a false alarm:
+Crew never opens files. We changed our test data and scanned again to check it. ([results](security/README.md))
+
 ## Expenses
 
-**10. How do you split ₹100 between 3 people?**
+**12. How do you split ₹100 between 3 people?**
 The server calculates in paise, so ₹100 is 10,000 paise. Each person gets 3,333 paise and 1 is left over. That one
 goes to one of them: ₹33.34, ₹33.33 and ₹33.33. The shares always add up to exactly ₹100. We use `BigDecimal` for
 money, because `double` cannot store values like 0.1 exactly. (`SplitCalculator.java`)
 
-**11. How does "Settle up" work?**
+**13. How does "Settle up" work?**
 The person who owes the most pays the person who should get the most, and this is repeated until everyone is at zero.
 Each payment brings at least one person to zero, so 5 people need at most 4 payments. This is a greedy algorithm. It
 gives few payments, but not always the smallest possible number. (`DebtSimplifier.java`)
 
 ## Quality and honesty
 
-**12. How do you know that it works?**
-There are 306 automated tests: 197 for the backend and 109 for the website. One test calls all 51 endpoints as owner,
+**14. How do you know that it works?**
+There are 337 automated tests: 228 for the backend and 109 for the website. One test calls all 51 endpoints as owner,
 admin, member, outsider and visitor. It also fails if someone adds an endpoint and forgets to test it. The tests cover
 99% of the service code. That shows the code was run, not that it has no mistakes.
 
-**13. What are the limits of the project?**
+**15. What are the limits of the project?**
 - After logout, an old access token still works until it expires, 15 minutes at most.
 - Rate limits are kept in memory, so they start again when the server restarts.
 - Crew records payments but does not move real money.
-- Not built yet: the audit log, the OWASP ZAP scan and Docker Compose. They are planned for Days 29 to 31.
+- A stranger can block someone's login for some minutes by typing wrong passwords. Choosing a new password ends the
+  block.
+- Not built yet: Docker Compose and automatic tests on GitHub. They are planned for Day 31.
 
-**14. Did you build this alone? Did you use AI?**
+**16. Did you build this alone? Did you use AI?**
 Answer this one honestly, following your college's rules: Claude Code helped to plan, write and test the code. Then
 show what you understand. Good practice: explain one request from the button to the database, without notes.
 

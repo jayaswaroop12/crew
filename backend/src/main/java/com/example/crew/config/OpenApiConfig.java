@@ -45,7 +45,7 @@ public class OpenApiConfig {
             api.getPaths().values().stream().flatMap(path -> path.readOperations().stream())
                     .forEach(operation -> operation.getResponses().addApiResponse("default", new ApiResponse()
                             .description("Error: 400 input, 401 login, 403 not allowed, 404 not found, "
-                                    + "409 conflict, 429 too many requests").content(content)));
+                                    + "409 conflict, 413 too large, 429 too many requests").content(content)));
         };
     }
 }

@@ -1,5 +1,6 @@
 package com.example.crew.service;
 
+import com.example.crew.entity.AuditEvent;
 import com.example.crew.entity.RefreshToken;
 import com.example.crew.entity.User;
 import com.example.crew.exception.InvalidCredentialsException;
@@ -28,12 +29,14 @@ public class RefreshTokenService {
     private static final int TOKEN_BYTES = 32;
 
     private final RefreshTokenRepository refreshTokens;
+    private final AuditService audit;
     private final Duration lifetime;
     private final SecureRandom random = new SecureRandom();
 
-    public RefreshTokenService(RefreshTokenRepository refreshTokens,
+    public RefreshTokenService(RefreshTokenRepository refreshTokens, AuditService audit,
             @Value("${app.jwt.refresh-token-lifetime}") Duration lifetime) {
         this.refreshTokens = refreshTokens;
+        this.audit = audit;
         this.lifetime = lifetime;
     }
 
@@ -68,7 +71,7 @@ public class RefreshTokenService {
         User user = saved.getUser();
         if (refreshTokens.revokeIfActive(saved.getId()) == 0) {
             deleteAll(user);
-            log.warn("A used refresh token was sent again. All sessions of user {} were cancelled.", user.getId());
+            audit.record(AuditEvent.REFRESH_TOKEN_REUSED, user.getId(), "all sessions were cancelled");
             throw notLoggedIn();
         }
         return new Rotation(user, create(user));
@@ -78,7 +81,9 @@ public class RefreshTokenService {
     @Transactional
     public void revoke(String token) {
         if (token != null) {
-            refreshTokens.findByTokenHash(hash(token)).ifPresent(saved -> refreshTokens.revokeIfActive(saved.getId()));
+            refreshTokens.findByTokenHash(hash(token))
+                    .filter(saved -> refreshTokens.revokeIfActive(saved.getId()) == 1)
+                    .ifPresent(saved -> audit.record(AuditEvent.LOGOUT, saved.getUser().getId(), null));
         }
     }
 

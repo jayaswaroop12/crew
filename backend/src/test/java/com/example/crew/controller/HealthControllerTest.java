@@ -10,6 +10,7 @@ import com.example.crew.config.SecurityConfig;
 import com.example.crew.dto.HealthResponse;
 import com.example.crew.security.ErrorResponseWriter;
 import com.example.crew.security.RestAuthenticationEntryPoint;
+import com.example.crew.service.AuditService;
 import com.example.crew.service.HealthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +30,9 @@ class HealthControllerTest {
 
     @MockitoBean
     private HealthService healthService;
+
+    @MockitoBean
+    private AuditService audit;
 
     @Test
     void returns200WhenHealthy() throws Exception {

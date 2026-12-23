@@ -1,10 +1,8 @@
 package com.example.crew.security;
 
 import com.example.crew.config.RateLimitProperties;
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
-import io.github.bucket4j.Bucket;
-import io.github.bucket4j.ConsumptionProbe;
+import com.example.crew.entity.AuditEvent;
+import com.example.crew.service.AuditService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,26 +18,24 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Slows down guessing of passwords and codes. Each IP address gets a "bucket" of requests per endpoint
- * that refills over time. An empty bucket means 429.
+ * Slows down guessing and flooding. The login endpoints have strict limits per IP address.
+ * On top of that, all requests of one user are limited together. Too many means 429.
  */
 public class RateLimitFilter extends OncePerRequestFilter {
 
-    private record Limit(String name, RequestMatcher matcher, int requests, Duration period) {
+    private record Limit(String name, RequestMatcher matcher, RateLimiter limiter) {
     }
 
-    private final List<Limit> limits;
+    private final List<Limit> loginLimits;
+    private final RateLimiter allRequests;
     private final ErrorResponseWriter errorWriter;
+    private final AuditService audit;
 
-    // Forgets an address after one quiet hour, so memory cannot fill up
-    private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
-            .expireAfterAccess(Duration.ofHours(1))
-            .maximumSize(100_000)
-            .build();
-
-    public RateLimitFilter(RateLimitProperties properties, ErrorResponseWriter errorWriter) {
+    public RateLimitFilter(RateLimitProperties properties, ErrorResponseWriter errorWriter, AuditService audit) {
         this.errorWriter = errorWriter;
-        this.limits = List.of(
+        this.audit = audit;
+        this.allRequests = new RateLimiter(properties.requestsPerMinute(), Duration.ofMinutes(1));
+        this.loginLimits = List.of(
                 limit("login", properties.loginPerMinute(), Duration.ofMinutes(1)),
                 limit("register", properties.registerPerHour(), Duration.ofHours(1)),
                 limit("refresh", properties.refreshPerMinute(), Duration.ofMinutes(1)),
@@ -52,31 +48,39 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static Limit limit(String name, int requests, Duration period) {
         RequestMatcher matcher = PathPatternRequestMatcher.withDefaults()
                 .matcher(HttpMethod.POST, "/api/auth/" + name);
-        return new Limit(name, matcher, requests, period);
+        return new Limit(name, matcher, new RateLimiter(requests, period));
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        for (Limit limit : limits) {
-            if (limit.matcher().matches(request)) {
-                String key = limit.name() + ":" + request.getRemoteAddr();
-                ConsumptionProbe probe = buckets.get(key, unused -> newBucket(limit)).tryConsumeAndReturnRemaining(1);
-                if (!probe.isConsumed()) {
-                    long seconds = Duration.ofNanos(probe.getNanosToWaitForRefill()).toSeconds() + 1;
-                    response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(seconds));
-                    errorWriter.write(request, response, HttpStatus.TOO_MANY_REQUESTS,
-                            "Too many attempts. Please try again later.");
-                    return; // stop here, the controller never sees this request
-                }
+        String address = request.getRemoteAddr();
+        for (Limit limit : loginLimits) {
+            if (limit.matcher().matches(request)
+                    && isBlocked(limit.limiter(), address, limit.name(), request, response)) {
+                return; // stop here, the controller never sees this request
             }
         }
-        chain.doFilter(request, response);
+        Long userId = LoggedInUser.idOrNull();
+        // People in one college or office share an address, so logged-in users are counted one by one
+        String key = userId == null ? address : "user " + userId;
+        if (!isBlocked(allRequests, key, "all requests", request, response)) {
+            chain.doFilter(request, response);
+        }
     }
 
-    private static Bucket newBucket(Limit limit) {
-        return Bucket.builder()
-                .addLimit(rule -> rule.capacity(limit.requests()).refillGreedy(limit.requests(), limit.period()))
-                .build();
+    private boolean isBlocked(RateLimiter limiter, String key, String name, HttpServletRequest request,
+            HttpServletResponse response) throws IOException {
+        Duration wait = limiter.tryOnce(key);
+        if (wait.isZero()) {
+            return false;
+        }
+        if (limiter.isNewToReport(key)) {
+            audit.record(AuditEvent.TOO_MANY_REQUESTS, LoggedInUser.idOrNull(), "limit: " + name);
+        }
+        response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(wait.toSeconds()));
+        errorWriter.write(request, response, HttpStatus.TOO_MANY_REQUESTS,
+                "Too many attempts. Please try again later.");
+        return true;
     }
 }

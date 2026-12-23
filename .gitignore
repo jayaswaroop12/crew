@@ -19,3 +19,6 @@ Thumbs.db
 .settings/
 .classpath
 .project
+
+# Working files of scripts/security-scan.mjs
+.scan/
