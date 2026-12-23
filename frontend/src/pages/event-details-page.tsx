@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { Money } from '@/components/money'
 import { ErrorCard } from '@/components/page-states'
 import { RsvpPills } from '@/components/rsvp-pills'
 import { Avatar } from '@/components/ui/avatar'
@@ -12,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { crewApi, keys, type CrewEvent, type RsvpStatus } from '@/lib/crew-api'
-import { formatDateTime, formatMoney, hasStarted, rsvpNames } from '@/lib/format'
+import { formatDateTime, hasStarted, rsvpNames } from '@/lib/format'
 import { useCommunity } from '@/lib/use-community'
 import { EventLoader } from '@/pages/event-loader'
 
@@ -54,7 +55,7 @@ function EventInfo({ event }: { event: CrewEvent }) {
           {event.venue}
         </Detail>
         <Detail icon={Wallet} label="Budget">
-          {event.budget === null ? 'Not set' : formatMoney(event.budget)}
+          {event.budget === null ? 'Not set' : <Money amount={event.budget} />}
         </Detail>
       </dl>
       {event.description && <p className="wrap-anywhere whitespace-pre-line">{event.description}</p>}
@@ -144,7 +145,7 @@ function Attendees({ event }: { event: CrewEvent }) {
             if (people.length === 0) return null
             return (
               <section key={status} className="grid gap-3">
-                <h3 className="font-sans text-small font-semibold text-muted-foreground">
+                <h3 className="text-sm">
                   {rsvpNames[status]} ({people.length})
                 </h3>
                 <ul className="grid gap-3">

@@ -11,8 +11,8 @@ export function DateBadge({ date: given }: { date: string }) {
       title={dayOnly ? formatDate(date) : formatDateTime(date)}
       className="flex size-14 shrink-0 flex-col items-center justify-center rounded-control bg-accent text-accent-foreground"
     >
-      <span className="text-xs font-semibold uppercase">{formatMonth(date)}</span>
-      <span className="font-heading text-xl leading-tight font-bold">{formatDay(date)}</span>
+      <span className="text-small leading-tight font-semibold">{formatMonth(date)}</span>
+      <span className="font-heading text-2xl leading-none font-black">{formatDay(date)}</span>
     </time>
   )
 }

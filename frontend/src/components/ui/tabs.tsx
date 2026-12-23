@@ -5,14 +5,14 @@ import { cn } from '@/lib/utils'
 export const Tabs = TabsPrimitive.Root
 
 export function TabsList({ className, ...props }: ComponentProps<typeof TabsPrimitive.List>) {
-  return <TabsPrimitive.List className={cn('flex rounded-control bg-table-head p-1', className)} {...props} />
+  return <TabsPrimitive.List className={cn('flex rounded-pill border-2 border-input p-1', className)} {...props} />
 }
 
 export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        'h-10 flex-1 cursor-pointer rounded-control text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground data-[state=active]:bg-primary data-[state=active]:text-primary-foreground',
+        'h-11 flex-1 cursor-pointer rounded-pill text-sm font-bold transition-colors data-[state=active]:bg-primary data-[state=active]:text-primary-foreground',
         className,
       )}
       {...props}

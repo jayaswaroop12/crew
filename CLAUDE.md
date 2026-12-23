@@ -106,64 +106,73 @@ Windows 64-bit. Use PowerShell commands and Windows paths. Prefer winget.
   email_verification_tokens, password_reset_tokens, audit_log (security events, kept for 90 days)
 
 ## UI design (APPROVED)
-This is the approved design. Build the frontend exactly like this. If the user wants a change, update this
-design description first, then the code.
+The design is called "Spin". The user approved it on 23 Dec 2026; it replaces "Sunset Citrus". The full description is in
+`design-reference/DESIGN.md`, and `design-reference/pictures` shows how it must look. Do not invent a different style.
+If the user wants a change, update this design description first, then the code.
 
-### Theme: "Sunset Citrus" (light, warm, friendly)
-Put these as Tailwind theme tokens / CSS variables.
+### Theme: "Spin" (flat muted colours, big cream poster letters, spinning 3D objects)
+The colours are Tailwind theme tokens in `frontend/src/index.css`. `frontend/src/lib/themes.ts` says which page has which theme.
 
-Colors
-- page background #FFF8F1, card #FFFFFF, card border #F1DFD0
-- text #2B1B3D, muted text #6B5B73
-- accent (primary buttons, active states) #D63A1F with white text
-- accent soft #FFE7DD with text #9A2410 (tags, active nav item, date badge, avatars)
-- text links #9A2410 (#D63A1F on the page background is only 4.45:1, below the 4.5:1 rule)
-- hero banner gradient 135deg #2B1B3D to #5B2A6E, white text, muted text #E9DDF2
-- progress track #F6E6D8, success #0F7A4A, danger #B42318
-- outline/ghost border #9A8AA3, table header background #FFF1E6
-- card shadow 0 1px 3px rgba(43,27,61,0.12)
+| Theme | Pages | Background | Ring (darker) | Accent |
+|---|---|---|---|---|
+| Sage | Home, dashboard, events, register, login, email code, password reset | `#5A6F60` | `#46584C` | `#D794BC` |
+| Blue | Polls | `#56737F` | `#435C67` | `#F47A52` |
+| Olive | Expenses, balances, settle up | `#69754F` | `#535D3E` | `#F2AC45` |
+| Rose | Communities, members, roles, invites, notifications | `#9A5260` | `#7D404D` | `#8BE08F` |
 
-Typography: Poppins (weights 500-700) for headings and the logo, Inter (400-600) for body text.
-Sizes: page title 30px, section title 18px, body 14-15px, small text 13px.
+- Cream `#FFF8E6`: text on theme colours, and the background of cards and forms. Ink `#1E2420`: text on cream and on accents.
+- Success `#0B6B40` and danger `#A8261A` only on cream. Never cream text on an accent colour.
+- Poster letters: Londrina Solid 900, capitals. Section titles, lead lines and the menu: Londrina Solid 400. Everything
+  else: Figtree 400, 600, 700. Body text 16px, small text at least 14px.
+- Londrina Solid has no rupee sign, so every amount is in Figtree 700 (`<Money>`). Figtree needs its `latin-ext` file.
+- Cards and forms: cream, radius 20px, no shadow, no border. Buttons: pill shape, at least 44px tall; the main one accent
+  with ink text, the second one with a 2px outline. Inputs 46px tall, 2px ink border, radius 12px. Focus: 3px outline.
+- Use shadcn/ui components restyled with these tokens and lucide-react icons (never emojis).
+- Fonts, scripts and pictures only from our own website (security headers).
 
-Shape and size: cards radius 14px, hero radius 20px, buttons and inputs radius 8px, pills 18px radius.
-Inputs 44px tall, buttons 40px tall (46px for the main button on the auth page), filter and RSVP pills
-36-38px tall. Card padding 20px, gaps 14-24px. Page content max width 1200px.
+Responsive: everything works from 360px wide up and nothing scrolls sideways, except tables inside their card. Accessible:
+labels on every input, visible focus, contrast at least 4.5:1, buttons are real buttons, links are real links, and a normal
+`h1` on every page. Big decorative letters are hidden from screen readers. Every page needs loading (skeleton), empty and
+error states, and form validation messages (Zod).
 
-Use shadcn/ui components (Button, Input, Select, Textarea, Card, Table, Tabs, Badge, Avatar, Dialog, Toast,
-Skeleton) restyled with these tokens. Use lucide-react icons (never emojis).
+3D and motion: at most one 3D scene per page, only on the home page, the login pages and the overview pages. It stops off
+screen, and the friends rest after about 5 seconds until someone touches them. Auto-play has a pause button. With
+`prefers-reduced-motion` nothing turns, and the new colour simply appears. The colour circle runs only between main areas.
+Without WebGL2 the page works without 3D.
 
-Responsive: everything works from 360px wide up. Two-column layouts stack on small screens, tables scroll
-horizontally inside their card. Accessible: labels on every input, visible focus rings, text contrast at least
-4.5:1, buttons are real buttons, links are real links. Every page needs loading (skeleton), empty and error
-states, and form validation messages (Zod).
+### Layout shell (all pages for logged-in users)
+The theme colour fills the page. Top bar: framed CREW logo (opens the dashboard), a round notification bell with the unread
+count, the user's name and "Log out". Menu: an ink pill at the bottom of the screen with **Home** (`/dashboard`), **Events**,
+**Polls**, **Bills** (`/expenses`) and **Friends** (`/community`). The active item has the accent colour. Pages of one
+community belong to their area, for example an event to Events.
 
-### Layout shell (all pages except the auth page)
-Top bar: logo mark (rounded square with "C") and "Crew"; menu links Dashboard, Community, Events, Polls,
-Expenses (active link has the accent-soft background); on the right a notification bell with an unread count,
-an avatar with initials, the user's name and a "Log out" link.
-Content is centered, max width 1200px, with 32px vertical padding.
+### Home page (`/`, for visitors; logged-in users go to `/dashboard`)
+1. Hero in three layers: "PLANS / POLLS" and "BILLS / PALS" behind, the spinning 3D phone with four small friends in the middle,
+   "ONE CREW" in front, and under it "Plan it, vote on it, split it". Top bar with Log in, the logo and "Join Crew" (opens
+   Register). A round pause button, a half-circle "next" button, and four pills: Events, Polls, Bills, Friends.
+2. Four colour bands, one for each theme. 3. Cream section "MAKE A CREW, SEND ONE LINK". 4. Ink footer.
 
 ### Screens
-1. **Register and Login (`/auth`)**: split layout. Left panel with the plum gradient: logo, headline "Plan,
+1. **Register and Login (`/auth`)**: split layout. Left: logo, the spinning phone, headline "Plan,
    split and decide with your crew.", one line of text and 3 benefits (secure JWT sign-in; Owner, Admin and
-   Member roles; only your crew sees your plans). Right: white card with two tabs. REGISTER is shown first for
-   new visitors. Register fields: Full name, Email, Password (min 8), Confirm password, button "Create account",
-   link "Already registered? Log in". After success, switch to the Login tab with a green message "Registration
-   successful. Please log in to continue." Login fields: Email, Password, button "Log in", link "New user?
-   Register here". Wrong credentials show a safe generic error. Logged-in users are redirected to /dashboard.
-2. **Dashboard (`/dashboard`)**: title "Welcome back, <name>"; buttons "Create community" and "Join with invite
-   code"; 4 stat cards (Communities, Upcoming events, Open polls, "You are owed" in green); a grid of community
-   cards (name, role tag, member count, next event, "Open community" button); a "Next up" card listing upcoming
-   events with date badge, community name and the user's RSVP tag.
-3. **Community page (`/communities/:id`)**: plum hero banner with "You are the <role>" tag, community name,
-   summary line (members, events, open polls), overlapping member avatars, a link "Manage members and roles",
-   and an Invite link box with a Copy button. Below, two columns. Left: "Events" with a "New event"
-   button (Owner and Admin only) and filter pills Upcoming and Past, event cards (date badge, title, time, venue,
-   budget) with RSVP pills Going / Maybe / Can't go and counts, then a "Recent activity" card. Past shows the newest
-   event first, with its full date and the final answers as text instead of the RSVP pills. Right: a poll card with
-   live result bars and an "Open polls" button, and a "Balances" card (green amounts owed to you, red amounts you owe) with an "Open
-   expenses" button.
+   Member roles; only your crew sees your plans). On phones only the headline. Right: cream card with two tabs.
+   REGISTER is shown first for new visitors. Register fields: Full name, Email, Password (min 8), Confirm password,
+   button "Create account", link "Already registered? Log in". After success, switch to the Login tab with a green
+   message "Registration successful. Please log in to continue." Login fields: Email, Password, button "Log in", link
+   "New user? Register here". Wrong credentials show a safe generic error. Logged-in users are redirected to
+   /dashboard.
+2. **Dashboard (`/dashboard`)**: big word "HELLO" with the party hat friend, title "Welcome back, <name>"; buttons
+   "Create community" and "Join with invite code"; 4 stat cards (Communities, Upcoming events, Open polls, "You are
+   owed" in green); a grid of community cards (name, role tag, member count, next event, "Open community" button); a
+   "Next up" card listing upcoming events with date badge, community name and the user's RSVP tag.
+3. **Community page (`/communities/:id`)**: "You are the <role>" tag, the community name as the big title, the crown
+   friend, summary line (members, events, open polls), overlapping member avatars, a link "Manage members and roles",
+   and an Invite link box with a Copy button. Below, two columns. Left: "Events" with a "New event" button (Owner and
+   Admin only) and filter pills Upcoming and Past, event cards (date badge, title, time, venue, budget) with RSVP pills
+   Going / Maybe / Can't go and counts, then a "Recent activity" card. Past shows the newest event first, with its full
+   date and the final answers as text instead of the RSVP pills. Right: a poll card with live result bars and an "Open
+   polls" button, and a "Balances" card (green amounts owed to you, red amounts you owe) with an "Open expenses"
+   button.
 4. **Members and roles (`/communities/:id/members`)**: table (Member with avatar, Email, Role, Joined, Actions).
    Role is a dropdown. Only the Owner can change roles or promote and demote admins; the Owner row is locked and
    has no Remove. Owner and Admin can remove members. Below the table, three cards explaining what Owner, Admin
@@ -176,19 +185,21 @@ Content is centered, max width 1200px, with 32px vertical padding.
    Delete asks for confirmation. Right card "Attendees" listing avatar, name and RSVP tag, grouped as Going, Maybe
    and Can't go, with counts. RSVP pills are switched off once the event has started.
 6. **Create or edit event (`/communities/:id/events/new` and `/communities/:id/events/:eventId/edit`)**: Owner and
-   Admin only; Members are sent back. One centered white card. Fields: Title, Description (optional), Venue, Date,
+   Admin only; Members are sent back. One centered cream card. Fields: Title, Description (optional), Venue, Date,
    Time, Budget in rupees (optional). Main button "Create event" or "Save changes", next to "Cancel".
-7. **Events (`/events`, top menu)**: upcoming events from all my communities, with date badge, community name and the
-   user's RSVP tag.
+7. **Events (`/events`, menu)**: big word "EVENTS" with the party hat friend. Upcoming events from all my communities as
+   rows with date, community name and a button with my answer. One tap on it opens the three choices Going, Maybe,
+   Can't go.
 
-8. **Polls (`/polls`, top menu)**: polls from all my communities, with filter pills Open and Closed. Each card shows the
-   question, community name, deadline, tags "Anonymous" and "Multiple choice" where they apply, and live result bars.
+8. **Polls (`/polls`, menu)**: big word "POLLS" with the friend holding a sign. Polls from all my communities, with
+   filter pills Open and Closed. Each poll shows the question, community name, deadline, tags "Anonymous" and "Multiple
+   choice" where they apply, and live results that fill the rows from the left. Voting happens on the poll's own page.
 9. **Poll page (`/communities/:id/polls/:pollId`)**: community tag, question, creator, deadline and tags. Choose one
    option (radio buttons) or several (checkboxes), then "Vote" or "Change vote". Result bars with votes and
    percentages; named polls also show who voted. Edit and Delete buttons only for Owner and Admin; Delete asks for
    confirmation. Voting is switched off after the deadline.
 10. **Create or edit poll (`/communities/:id/polls/new` and `/communities/:id/polls/:pollId/edit`)**: Owner and Admin
-    only; Members are sent back. One centered white card. Fields: Question, 2 to 10 options (add and remove), single or
+    only; Members are sent back. One centered cream card. Fields: Question, 2 to 10 options (add and remove), single or
     multiple choice, anonymous or named, deadline date and time. Main button "Create poll" or "Save changes", next to
     "Cancel".
     Also: the poll card on the community page shows the newest open poll, with "New poll" for Owner and Admin. The
@@ -198,16 +209,18 @@ Poll rules: a vote can be changed until the deadline. After the first vote only 
 refresh every few seconds. In an anonymous poll nobody, not even the Owner, can see who voted, on the website or
 through the API (the database records it only to stop double voting).
 
-11. **Expenses (`/expenses`, top menu)**: one card per community with my balance: green "You are owed", red "You owe" or
-    "Settled up", and a button to that community's expenses.
+11. **Expenses (`/expenses`, menu "Bills")**: big word "BILLS" with the friend and circling coins. One row per
+    community with my balance: green "You are owed", red "You owe" or "Settled up", and a button to that community's
+    expenses.
 12. **Community expenses (`/communities/:id/expenses`)**: "Add expense" button for everyone. Left: a list of expenses and
     payments (date, title, who paid, amount, my share). Right: a "Balances" card (every member, green or red) and a
     "Settle up" card with suggested payments ("Ravi pays Asha"). Only the receiver sees "Mark as received", which opens a
     small window with the amount (a part payment is possible). The receiver can undo a payment in the list.
 13. **Expense page (`/communities/:id/expenses/:expenseId`)**: title, amount, who paid, date, who added it and each
-    person's share. Edit and Delete buttons only for whoever added it, the Owner and Admins; Delete asks for confirmation.
+    person's share. Edit and Delete buttons only for whoever added it, the Owner and Admins; Delete asks for
+    confirmation.
 14. **Add or edit expense (`/communities/:id/expenses/new` and `/communities/:id/expenses/:expenseId/edit`)**: one
-    centered white card. Fields: Title, Amount in rupees, Paid by, Date, split type (Equally, Exact amounts,
+    centered cream card. Fields: Title, Amount in rupees, Paid by, Date, split type (Equally, Exact amounts,
     Percentages) and who shares it, with a live "left to split" line. Main button "Add expense" or "Save changes", next
     to "Cancel". Others are sent back from the edit page.
     Also: the "Balances" card on the community page and "You are owed" on the dashboard show real numbers.
@@ -224,9 +237,9 @@ Owner or an Admin does it. A payment can never be more than the debt.
 16. **Forgot password (`/forgot-password`)**: opened by a "Forgot password?" link on the Login tab, same split layout.
     Step 1: Email. Step 2: Code, New password, Confirm password. After success, Login opens with a green "Password
     changed. Please log in."
-17. **Notifications (`/notifications`)**: newest first, filter pills All and Unread, a "Mark all as read" button and "Show
-    more" after 20. Unread ones have the accent-soft background and the word "New". Clicking one opens its page and marks
-    it as read. The bell in the top bar shows the unread count ("9+" above 9) and refreshes every 30 seconds.
+17. **Notifications (`/notifications`)**: newest first, filter pills All and Unread, a "Mark all as read" button and
+    "Show more" after 20. Unread ones have the accent background and the word "New". Clicking one opens its page and
+    marks it as read. The bell in the top bar shows the unread count ("9+" above 9) and refreshes every 30 seconds.
 
 Email code rules: nobody can log in before verifying their email; they are sent to the code screen, but only if the
 password is correct. Codes have 6 digits, work once, last 15 minutes and stop after 5 wrong tries; only a hash is stored.
@@ -235,7 +248,8 @@ logs out all devices (they cannot renew their login). `MAIL_MODE=console` prints
 `MAIL_MODE=smtp` sends them through Gmail.
 
 Notification rules: never for your own actions. New event or new poll: all members. Event deleted, or its date, time or
-venue changed: people who answered Going or Maybe. New expense: everyone who shares it and whoever paid. Payment marked as
+venue changed: people who answered Going or Maybe. New expense: everyone who shares it and whoever paid. Payment marked
+    as
 received or undone: the person who paid. Role changed or removed from a community: that person. Whoever leaves or is
 removed loses the old notifications of that community.
 
@@ -260,7 +274,8 @@ All screens are described. For a new screen, write a description and get it appr
 - Day 14 (4 Jan): STOP and ask for the approved UI design.
 
 **Week 3**
-- Days 15-16 (5-6 Jan): Tailwind and shadcn/ui, routing, API client with token refresh, Register and Login, protected routes.
+- Days 15-16 (5-6 Jan): Tailwind and shadcn/ui, routing, API client with token refresh, Register and Login, protected
+    routes.
 - Days 17-18 (7-8 Jan): dashboard, create and join communities, community page, member and role management.
 - Days 19-20 (9-10 Jan): events pages, RSVP, activity feed.
 - Day 21 (11 Jan): catch-up and review.

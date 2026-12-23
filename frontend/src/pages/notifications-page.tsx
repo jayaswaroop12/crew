@@ -104,8 +104,8 @@ function NotificationItem({ item, onOpen }: { item: CrewNotification; onOpen: ()
       to={pageOf(item)}
       onClick={onOpen}
       className={cn(
-        'flex items-start justify-between gap-4 rounded-card border p-4 shadow-card transition-colors hover:border-input',
-        item.read ? 'bg-card' : 'bg-accent',
+        'flex items-start justify-between gap-4 on-cream rounded-card p-4',
+        item.read ? 'bg-card' : 'bg-primary',
       )}
     >
       <span className="min-w-0 wrap-anywhere">

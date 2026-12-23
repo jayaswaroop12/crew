@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DateBadge } from '@/components/date-badge'
 import { FormField } from '@/components/form-field'
 import { FormMessage } from '@/components/form-message'
+import { Money } from '@/components/money'
 import { MyBalance } from '@/components/my-balance'
 import { EmptyState, ErrorCard, LoadingCards } from '@/components/page-states'
 import { Badge } from '@/components/ui/badge'
@@ -130,10 +131,16 @@ function ExpenseItem({ expense }: { expense: Expense }) {
           {expense.paidById === user?.id ? 'You' : expense.paidBy} paid
         </p>
         <p className="text-small text-muted-foreground">
-          {myShare ? `Your share ${formatMoney(myShare.amount)}` : 'Not shared by you'}
+          {myShare ? (
+            <>
+              Your share <Money amount={myShare.amount} />
+            </>
+          ) : (
+            'Not shared by you'
+          )}
         </p>
       </div>
-      <p className="shrink-0 font-semibold">{formatMoney(expense.amount)}</p>
+      <Money amount={expense.amount} className="shrink-0" />
     </li>
   )
 }
@@ -168,7 +175,7 @@ function SettlementItem({ settlement }: { settlement: Settlement }) {
         <Badge>Payment</Badge>
       </div>
       <div className="grid shrink-0 justify-items-end gap-1">
-        <p className="font-semibold">{formatMoney(settlement.amount)}</p>
+        <Money amount={settlement.amount} />
         {settlement.mayUndo && (
           <Button
             variant="link"
@@ -211,7 +218,7 @@ function BalancesCard({ balances }: { balances: Balances }) {
             {/* Words as well as colours, for people who cannot see the difference */}
             <span
               className={cn(
-                'shrink-0 font-semibold',
+                'shrink-0 font-bold',
                 balance > 0 ? 'text-success' : balance < 0 ? 'text-destructive' : 'font-normal text-muted-foreground',
               )}
             >
@@ -248,7 +255,7 @@ function SettleUpCard({ balances }: { balances: Balances }) {
                 {payment.fromUserId === user?.id ? 'You pay' : `${payment.from} pays`}{' '}
                 {payment.toUserId === user?.id ? 'you' : payment.to}
               </span>
-              <span className="shrink-0 font-semibold">{formatMoney(payment.amount)}</span>
+              <Money amount={payment.amount} className="shrink-0" />
             </div>
             {payment.mayConfirm && (
               <Button

@@ -72,12 +72,12 @@ function Hero({ community }: { community: Community }) {
   const polls = useOpenPolls(community.id)
   const hidden = community.memberCount - FACES
   return (
-    <section className="flex flex-col gap-6 rounded-hero bg-hero p-5 text-white sm:p-8 lg:flex-row lg:items-end lg:justify-between">
+    <section className="flex flex-col gap-6 rounded-card bg-shade p-5 sm:p-8 lg:flex-row lg:items-end lg:justify-between">
       <div className="grid min-w-0 justify-items-start gap-3">
-        <Badge>You are the {roleNames[community.myRole].toLowerCase()}</Badge>
+        <Badge className="bg-primary text-primary-foreground">You are the {roleNames[community.myRole].toLowerCase()}</Badge>
         <h1 className="text-title wrap-anywhere">{community.name}</h1>
-        {community.description && <p className="wrap-anywhere text-hero-muted">{community.description}</p>}
-        <p className="text-sm text-hero-muted">
+        {community.description && <p className="wrap-anywhere">{community.description}</p>}
+        <p className="text-sm">
           {plural(community.memberCount, 'member')}
           {events.data && `, ${plural(events.data.Upcoming.length, 'upcoming event')}`}
           {polls.data && `, ${plural(polls.data.length, 'open poll')}`}
@@ -85,25 +85,25 @@ function Hero({ community }: { community: Community }) {
         <div className="flex flex-wrap items-center gap-4">
           <div aria-hidden="true" className="flex h-10 -space-x-2">
             {members.data?.slice(0, FACES).map((member) => (
-              <Avatar key={member.userId} name={member.name} className="size-10 border-2 border-hero-from" />
+              <Avatar key={member.userId} name={member.name} className="size-10 border-2 border-shade bg-cream text-ink" />
             ))}
             {hidden > 0 && (
-              <span className="inline-flex h-10 min-w-10 items-center justify-center rounded-full border-2 border-hero-from bg-card px-1.5 text-small font-semibold text-foreground">
+              <span className="inline-flex h-10 min-w-10 items-center justify-center rounded-full border-2 border-shade bg-cream px-1.5 text-small font-bold text-ink">
                 +{hidden}
               </span>
             )}
           </div>
           <Link
             to={`/communities/${community.id}/members`}
-            className="text-sm font-semibold text-white underline underline-offset-4 outline-white hover:no-underline focus-visible:outline-white"
+            className="font-semibold underline underline-offset-4 hover:no-underline"
           >
             {community.myRole === 'MEMBER' ? 'View members and roles' : 'Manage members and roles'}
           </Link>
         </div>
       </div>
       {community.inviteCode && (
-        <div className="grid min-w-0 gap-3 rounded-card bg-card p-5 text-foreground lg:w-80 lg:shrink-0">
-          <h2 className="text-sm">Invite link</h2>
+        <div className="on-cream grid min-w-0 gap-3 rounded-card bg-card p-5 lg:w-80 lg:shrink-0">
+          <h2 className="text-section">Invite link</h2>
           <p className="truncate text-small text-muted-foreground" title={inviteLink(community.inviteCode)}>
             {inviteLink(community.inviteCode)}
           </p>
@@ -225,7 +225,7 @@ function BalancesCard({ community }: { community: Community }) {
               return (
                 <li key={`${payment.fromUserId}-${payment.toUserId}`} className="flex justify-between gap-3">
                   <span className="min-w-0 wrap-anywhere">{forMe ? `${payment.from} owes you` : `You owe ${payment.to}`}</span>
-                  <span className={cn('shrink-0 font-semibold', forMe ? 'text-success' : 'text-destructive')}>
+                  <span className={cn('shrink-0 font-bold', forMe ? 'text-success' : 'text-destructive')}>
                     {formatMoney(payment.amount)}
                   </span>
                 </li>

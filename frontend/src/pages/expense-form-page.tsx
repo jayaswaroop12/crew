@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/auth-context'
 import { Choice } from '@/components/choice'
 import { FormField } from '@/components/form-field'
 import { FormMessage } from '@/components/form-message'
+import { Money } from '@/components/money'
 import { ErrorCard, LoadingCards } from '@/components/page-states'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -110,7 +111,7 @@ function ExpenseForm({ members, expense }: { members: Member[]; expense?: Expens
             render={({ field }) => (
               <Select
                 id="paid-by"
-                className="h-11 w-full text-body font-normal"
+                className="h-[46px] w-full text-body font-normal"
                 value={field.value}
                 onChange={field.onChange}
                 options={people.map(({ userId, name }) => ({
@@ -162,7 +163,7 @@ function SplitRows({ form }: { form: ReturnType<typeof useForm<ExpenseFields>> }
             <Choice
               type="checkbox"
               label={name}
-              hint={person.included && share !== undefined ? formatMoney(share / 100) : undefined}
+              hint={person.included && share !== undefined ? <Money amount={share / 100} /> : undefined}
               className="min-w-0 flex-1"
               {...form.register(`people.${index}.included`)}
             />
@@ -193,7 +194,7 @@ function LeftToSplit({ fields }: { fields: ExpenseFields }) {
   return (
     <p
       role="status"
-      className={cn('text-sm font-medium', left === 0 ? 'text-success' : left < 0 ? 'text-destructive' : 'text-foreground')}
+      className={cn('text-sm font-bold', left === 0 ? 'text-success' : left < 0 ? 'text-destructive' : 'text-foreground')}
     >
       {left === 0 ? 'Everything is split' : left > 0 ? `${text} left to split` : `${text} too much`}
     </p>

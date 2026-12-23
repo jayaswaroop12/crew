@@ -101,7 +101,7 @@ function VoteForm({ poll }: { poll: Poll }) {
     <form onSubmit={submit} className="grid gap-4 border-t pt-5">
       {error && <FormMessage kind="error">{error}</FormMessage>}
       <fieldset disabled={!open} className="grid gap-2">
-        <legend className="mb-2 font-heading text-section font-semibold">
+        <legend className="mb-2 font-heading text-section">
           {!open ? 'Options' : poll.multipleChoice ? 'Choose one or more' : 'Choose one'}
         </legend>
         {poll.options.map((option) => (

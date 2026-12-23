@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { Pill } from '@/components/ui/pill'
 
 type Props<T extends string> = {
   label: string
@@ -12,21 +12,10 @@ export function FilterPills<T extends string>({ label, options, selected, onSele
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-2">
       {options.map(({ value, count }) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={selected === value}
-          onClick={() => onSelect(value)}
-          className={cn(
-            'h-9 cursor-pointer rounded-pill border px-3.5 text-sm font-semibold transition-colors',
-            selected === value
-              ? 'border-primary bg-primary text-primary-foreground'
-              : 'border-input bg-card hover:bg-accent',
-          )}
-        >
+        <Pill key={value} selected={selected === value} onClick={() => onSelect(value)}>
           {value}
           {count !== undefined && ` ${count}`}
-        </button>
+        </Pill>
       ))}
     </div>
   )

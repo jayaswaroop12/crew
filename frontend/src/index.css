@@ -1,79 +1,136 @@
 @import 'tailwindcss';
 
-/* "Sunset Citrus" design tokens. The names follow shadcn/ui; each one becomes a Tailwind class,
+/* "Spin" design tokens. The names follow shadcn/ui; each one becomes a Tailwind class,
    for example --color-primary gives bg-primary and text-primary. */
 @theme {
-  --color-background: #fff8f1;
-  --color-foreground: #2b1b3d;
-  --color-card: #ffffff;
-  --color-card-foreground: #2b1b3d;
-  --color-muted-foreground: #6b5b73;
-  --color-border: #f1dfd0;
-  --color-input: #9a8aa3; /* input and outline-button borders */
-  --color-ring: #2b1b3d;
+  --color-cream: #fff8e6;
+  --color-ink: #1e2420;
 
-  --color-primary: #d63a1f;
-  --color-primary-hover: #b82f17;
-  --color-primary-foreground: #ffffff;
-  --color-accent: #ffe7dd;
-  --color-accent-foreground: #9a2410; /* also text links: #d63a1f is too light on the page background */
+  /* The theme of the page: sage, unless [data-theme] below says something else. */
+  --color-background: #5a6f60;
+  --color-shade: #46584c; /* the darker ring */
+  --color-primary: #d794bc; /* the accent colour */
+  --color-primary-hover: #e3b2cf;
+  --color-primary-foreground: var(--color-ink);
 
-  --color-hero-from: #2b1b3d;
-  --color-hero-to: #5b2a6e;
-  --color-hero-muted: #e9ddf2;
+  --color-card: var(--color-cream);
 
-  --color-track: #f6e6d8;
-  --color-table-head: #fff1e6;
-  --color-success: #0f7a4a;
-  --color-destructive: #b42318;
+  /* These change with the surface: see on-page, on-cream and on-ink below. */
+  --color-foreground: var(--color-cream);
+  --color-muted-foreground: var(--color-cream);
+  --color-border: rgb(255 248 230 / 0.35);
+  --color-input: var(--color-cream); /* outlines of inputs, pills and second buttons */
+  --color-ring: var(--color-cream);
+  --color-accent: var(--color-shade); /* tags, avatars and hover */
+  --color-accent-foreground: var(--color-cream);
+  --color-track: var(--color-shade);
+  --color-success: var(--color-cream);
+  --color-destructive: var(--color-cream);
 
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-heading: 'Poppins', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Figtree', system-ui, sans-serif;
+  --font-heading: 'Londrina Solid', 'Figtree', Impact, sans-serif;
+  --font-weight-medium: 600; /* Figtree has 400, 600 and 700 */
 
-  --text-title: 30px;
-  --text-title--line-height: 1.25;
-  --text-section: 18px;
-  --text-section--line-height: 1.4;
-  --text-body: 15px;
-  --text-body--line-height: 1.55;
-  --text-small: 13px;
-  --text-small--line-height: 1.5;
+  --text-title: clamp(2.5rem, 6vw, 4rem);
+  --text-title--line-height: 0.9;
+  --text-section: 1.625rem;
+  --text-section--line-height: 1.1;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.45;
 
-  --radius-control: 8px;
-  --radius-card: 14px;
-  --radius-pill: 18px;
-  --radius-hero: 20px;
+  --radius-control: 12px;
+  --radius-card: 20px;
+  --radius-pill: 999px;
+}
 
-  --shadow-card: 0 1px 3px rgba(43, 27, 61, 0.12);
+/* lib/themes.ts decides which page has which theme, and writes it on <html>. */
+@layer base {
+  [data-theme='blue'] {
+    --color-background: #56737f;
+    --color-shade: #435c67;
+    --color-primary: #f47a52;
+    --color-primary-hover: #f79d7f;
+  }
+  [data-theme='olive'] {
+    --color-background: #69754f;
+    --color-shade: #535d3e;
+    --color-primary: #f2ac45;
+    --color-primary-hover: #f6c379;
+  }
+  [data-theme='rose'] {
+    --color-background: #9a5260;
+    --color-shade: #7d404d;
+    --color-primary: #8be08f;
+    --color-primary-hover: #acebaf;
+  }
+}
+
+/* A cream card, form or window: ink text, and the only place for green and red. */
+@utility on-cream {
+  --color-foreground: var(--color-ink);
+  --color-muted-foreground: var(--color-ink);
+  --color-border: rgb(30 36 32 / 0.2);
+  --color-input: var(--color-ink);
+  --color-ring: var(--color-ink);
+  --color-accent: var(--color-primary);
+  --color-accent-foreground: var(--color-ink);
+  --color-track: rgb(30 36 32 / 0.12);
+  --color-success: #0b6b40;
+  --color-destructive: #a8261a;
+  color: var(--color-ink);
+}
+
+/* The dark menu at the bottom. */
+@utility on-ink {
+  --color-ring: var(--color-cream);
+  background: var(--color-ink);
+  color: var(--color-cream);
+}
+
+/* The space left and right of the page. */
+@utility px-page {
+  padding-inline: clamp(16px, 3vw, 44px);
 }
 
 @layer base {
   * {
     border-color: var(--color-border);
   }
+  html {
+    background: var(--color-background);
+    scroll-padding-bottom: 110px; /* the menu must not cover what the keyboard has reached */
+  }
   body {
     min-width: 360px;
-    background: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
   }
   h1,
-  h2,
-  h3 {
+  h2 {
     font-family: var(--font-heading);
-    font-weight: 600;
+  }
+  h1 {
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+  h3 {
+    font-weight: 700;
   }
   /* One clear focus ring for keyboard users, everywhere. */
   :focus-visible {
-    outline: 2px solid var(--color-ring);
-    outline-offset: 2px;
+    outline: 3px solid var(--color-ring);
+    outline-offset: 3px;
   }
-}
-
-@utility bg-hero {
-  background-image: linear-gradient(135deg, var(--color-hero-from), var(--color-hero-to));
+  /* A cream box that is focused itself: its ring lies on the theme colour. */
+  .on-cream:focus-visible {
+    outline-color: var(--color-cream);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

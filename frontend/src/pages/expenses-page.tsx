@@ -23,7 +23,7 @@ export function ExpensesPage() {
             {balances.data.map(({ communityId, communityName, balance }) => (
               <li key={communityId}>
                 <Card className="flex h-full flex-col gap-3">
-                  <h2 className="text-base wrap-anywhere">{communityName}</h2>
+                  <h2 className="text-section wrap-anywhere">{communityName}</h2>
                   <MyBalance balance={balance} />
                   <Button asChild variant="outline" className="mt-auto">
                     <Link to={`/communities/${communityId}/expenses`} aria-label={`Open expenses of ${communityName}`}>

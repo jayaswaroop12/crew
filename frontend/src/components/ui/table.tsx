@@ -8,7 +8,7 @@ export function Table({ label, ...props }: ComponentProps<'table'> & { label: st
       role="region"
       aria-label={label}
       tabIndex={0}
-      className="overflow-x-auto rounded-card border bg-card shadow-card"
+      className="on-cream overflow-x-auto rounded-card bg-card"
     >
       <table className="w-full min-w-[640px] text-left text-sm" {...props} />
     </div>
@@ -16,7 +16,7 @@ export function Table({ label, ...props }: ComponentProps<'table'> & { label: st
 }
 
 export function TableHead({ className, ...props }: ComponentProps<'th'>) {
-  return <th scope="col" className={cn('bg-table-head px-5 py-3 font-semibold text-muted-foreground', className)} {...props} />
+  return <th scope="col" className={cn('px-5 pt-4 pb-3 font-bold', className)} {...props} />
 }
 
 export function TableCell({ className, ...props }: ComponentProps<'td'>) {

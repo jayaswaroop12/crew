@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { Pill } from '@/components/ui/pill'
 import { crewApi, keys, type CrewEvent, type RsvpStatus } from '@/lib/crew-api'
 import { hasStarted, rsvpNames } from '@/lib/format'
-import { cn } from '@/lib/utils'
 
 /** Going, Maybe and Can't go, with counts. Switched off once the event has started. */
 export function RsvpPills({ communityId, event }: { communityId: number; event: CrewEvent }) {
@@ -30,22 +30,15 @@ export function RsvpPills({ communityId, event }: { communityId: number; event: 
   return (
     <div role="group" aria-label={`Your RSVP for ${event.title}`} className="flex flex-wrap gap-2">
       {pills.map(({ status, count }) => (
-        <button
+        <Pill
           key={status}
-          type="button"
-          aria-pressed={event.myRsvp === status}
+          selected={event.myRsvp === status}
           disabled={answer.isPending || closed}
           onClick={() => answer.mutate(status)}
-          className={cn(
-            'h-9 cursor-pointer rounded-pill border px-3.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed',
-            event.myRsvp === status
-              ? 'border-primary bg-primary text-primary-foreground'
-              : 'border-input bg-card enabled:hover:bg-accent',
-            closed && 'opacity-60',
-          )}
+          className={closed ? 'opacity-60' : undefined}
         >
           {rsvpNames[status]} {count}
-        </button>
+        </Pill>
       ))}
     </div>
   )

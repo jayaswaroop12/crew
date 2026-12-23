@@ -21,7 +21,7 @@ export function Dialog({ open, onOpenChange, title, description, children }: Dia
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-foreground/50" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-ink/60" />
         <DialogPrimitive.Content
           onOpenAutoFocus={() => {
             opener.current = document.activeElement
@@ -31,7 +31,7 @@ export function Dialog({ open, onOpenChange, title, description, children }: Dia
             const target = opener.current?.isConnected ? opener.current : document.getElementById('content')
             if (target instanceof HTMLElement) target.focus()
           }}
-          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-32px)] max-w-md -translate-1/2 overflow-y-auto rounded-card border bg-card p-5 shadow-card outline-none sm:p-6"
+          className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-32px)] max-w-md -translate-1/2 overflow-y-auto on-cream rounded-card bg-card p-5 outline-none sm:p-6"
         >
           <DialogPrimitive.Title className="pr-10 text-section">{title}</DialogPrimitive.Title>
           <DialogPrimitive.Description className="mt-1 text-sm wrap-anywhere text-muted-foreground">

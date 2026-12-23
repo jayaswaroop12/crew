@@ -1,9 +1,10 @@
 import { Clock, MapPin, Wallet } from 'lucide-react'
 import { Link } from 'react-router'
 import { DateBadge } from '@/components/date-badge'
+import { Money } from '@/components/money'
 import { RsvpPills } from '@/components/rsvp-pills'
 import type { CrewEvent } from '@/lib/crew-api'
-import { formatDateTime, formatMoney, formatTime, hasStarted, rsvpNames } from '@/lib/format'
+import { formatDateTime, formatTime, hasStarted, rsvpNames } from '@/lib/format'
 
 export function EventCard({ communityId, event }: { communityId: number; event: CrewEvent }) {
   const past = hasStarted(event.eventDate)
@@ -28,7 +29,7 @@ export function EventCard({ communityId, event }: { communityId: number; event: 
           {event.budget !== null && (
             <li className="flex gap-1.5">
               <Wallet aria-hidden="true" />
-              {formatMoney(event.budget)}
+              <Money amount={event.budget} />
             </li>
           )}
         </ul>

@@ -6,6 +6,7 @@ import { AuthProvider } from '@/auth/auth-provider'
 import { GuestOnly, RequireAuth } from '@/auth/route-guards'
 import { PageBoundary } from '@/components/page-boundary'
 import { PageLoading } from '@/components/page-states'
+import { PageTheme } from '@/components/page-theme'
 import { Toaster } from '@/components/ui/toaster'
 import { ApiError } from '@/lib/api'
 
@@ -51,6 +52,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
+          <PageTheme />
           <Pages>
             <Routes>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />

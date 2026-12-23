@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/auth-context'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { Money } from '@/components/money'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -45,7 +46,7 @@ function ExpenseInfo({ expense }: { expense: Expense }) {
             <Badge className="shrink wrap-anywhere hover:underline">{name}</Badge>
           </Link>
           <h1 className="text-title wrap-anywhere">{expense.title}</h1>
-          <p className="font-heading text-2xl font-bold">{formatMoney(expense.amount)}</p>
+          <Money amount={expense.amount} className="text-3xl" />
         </div>
         {expense.mayEdit && <EditButtons expense={expense} />}
       </div>
@@ -90,7 +91,7 @@ function Shares({ expense }: { expense: Expense }) {
               {share.userId === user?.id && ' (you)'}
             </span>
             <span className="shrink-0 text-right">
-              <span className="font-semibold">{formatMoney(share.amount)}</span>
+              <Money amount={share.amount} />
               {expense.splitType === 'PERCENT' && (
                 <span className="block text-small text-muted-foreground">{share.percentage}%</span>
               )}

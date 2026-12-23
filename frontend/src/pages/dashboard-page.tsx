@@ -5,12 +5,12 @@ import { Link } from 'react-router'
 import { useAuth } from '@/auth/auth-context'
 import { CommunityActions } from '@/components/community-actions'
 import { CommunityGrid } from '@/components/community-grid'
+import { Money } from '@/components/money'
 import { EmptyState, ErrorCard, LoadingCards } from '@/components/page-states'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { UpcomingEventItem } from '@/components/upcoming-event-item'
 import { crewApi, keys, type UpcomingEvent } from '@/lib/crew-api'
-import { formatMoney } from '@/lib/format'
 import { sumMoney } from '@/lib/money'
 import { isOpen } from '@/lib/polls'
 import { cn } from '@/lib/utils'
@@ -32,7 +32,7 @@ export function DashboardPage() {
           <StatCard label="Communities" value={communities.data.length} />
           <StatCard label="Upcoming events" value={events.data.length} />
           <StatCard label="Open polls" value={polls.data.filter((poll) => isOpen(poll)).length} />
-          <StatCard label="You are owed" value={formatMoney(owed)} green />
+          <StatCard label="You are owed" value={<Money amount={owed} />} green />
         </div>
         <div className="grid items-start gap-6 lg:grid-cols-3">
           <section aria-labelledby="my-communities" className="grid gap-4 lg:col-span-2">
@@ -79,11 +79,11 @@ export function DashboardPage() {
   )
 }
 
-function StatCard({ label, value, green }: { label: string; value: number | string; green?: boolean }) {
+function StatCard({ label, value, green }: { label: string; value: ReactNode; green?: boolean }) {
   return (
     <Card>
       <p className="text-small font-medium text-muted-foreground">{label}</p>
-      <p className={cn('mt-1 font-heading text-2xl font-bold wrap-anywhere', green && 'text-success')}>{value}</p>
+      <p className={cn('mt-1 font-heading text-4xl leading-none font-black wrap-anywhere', green && 'text-success')}>{value}</p>
     </Card>
   )
 }

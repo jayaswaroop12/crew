@@ -22,11 +22,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button
-          className={danger ? 'bg-destructive hover:bg-destructive/90' : undefined}
-          disabled={pending}
-          onClick={onConfirm}
-        >
+        <Button variant={danger ? 'danger' : 'default'} disabled={pending} onClick={onConfirm}>
           {pending ? 'Please wait...' : confirmLabel}
         </Button>
       </div>

@@ -5,11 +5,14 @@ export function Toaster() {
   return (
     <Sonner
       position="bottom-right"
+      mobileOffset={{ bottom: 96 }} // above the menu
       toastOptions={{
         style: {
-          background: 'var(--color-card)',
-          color: 'var(--color-foreground)',
-          borderColor: 'var(--color-border)',
+          background: 'var(--color-cream)',
+          color: 'var(--color-ink)',
+          border: '2px solid var(--color-ink)',
+          boxShadow: 'none',
+          fontSize: 'var(--text-sm)',
           borderRadius: 'var(--radius-card)',
           fontFamily: 'var(--font-sans)',
         },

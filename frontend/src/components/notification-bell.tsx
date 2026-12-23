@@ -14,13 +14,13 @@ export function NotificationBell() {
   })
   const count = data?.count ?? 0
   return (
-    <Button asChild variant="ghost" size="icon" className="relative">
+    <Button asChild variant="outline" size="icon" className="relative size-[46px]">
       <Link to="/notifications" aria-label={count > 0 ? `Notifications, ${count} unread` : 'Notifications'}>
         <Bell className="size-5!" />
         {count > 0 && (
           <span
             aria-hidden="true"
-            className="absolute top-0 right-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[11px] leading-none font-semibold text-primary-foreground"
+            className="absolute -top-2 -right-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1 text-small leading-none font-bold text-primary-foreground"
           >
             {count > 9 ? '9+' : count}
           </span>
