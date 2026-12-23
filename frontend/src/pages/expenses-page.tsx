@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Wallet } from 'lucide-react'
 import { Link } from 'react-router'
 import { MyBalance } from '@/components/my-balance'
+import { OverviewTitle } from '@/components/overview-layout'
 import { EmptyState, ErrorCard, LoadingCards } from '@/components/page-states'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -12,14 +13,11 @@ export function ExpensesPage() {
   const balances = useQuery({ queryKey: keys.myBalances, queryFn: crewApi.myBalances })
   return (
     <div className="grid gap-6">
-      <title>Expenses | Crew</title>
-      <div>
-        <h1 className="text-title">Expenses</h1>
-        <p className="text-muted-foreground">Your balance in each community</p>
-      </div>
+      <title>Bills | Crew</title>
+      <OverviewTitle title="Bills">Your balance in each community</OverviewTitle>
       {balances.data ? (
         balances.data.length > 0 ? (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-4 @md:grid-cols-2">
             {balances.data.map(({ communityId, communityName, balance }) => (
               <li key={communityId}>
                 <Card className="flex h-full flex-col gap-3">

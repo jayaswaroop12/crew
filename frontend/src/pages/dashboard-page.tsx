@@ -28,27 +28,25 @@ export function DashboardPage() {
     const owed = sumMoney(balances.data.map(({ balance }) => Math.max(balance, 0)))
     content = (
       <>
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4">
           <StatCard label="Communities" value={communities.data.length} />
           <StatCard label="Upcoming events" value={events.data.length} />
           <StatCard label="Open polls" value={polls.data.filter((poll) => isOpen(poll)).length} />
           <StatCard label="You are owed" value={<Money amount={owed} />} green />
         </div>
-        <div className="grid items-start gap-6 lg:grid-cols-3">
-          <section aria-labelledby="my-communities" className="grid gap-4 lg:col-span-2">
-            <h2 id="my-communities" className="text-section">
-              Your communities
-            </h2>
-            {communities.data.length > 0 ? (
-              <CommunityGrid communities={communities.data} events={events.data} />
-            ) : (
-              <EmptyState icon={Users} title="No communities yet">
-                Create one for your group, or join a friend's with an invite code.
-              </EmptyState>
-            )}
-          </section>
-          <NextUp events={events.data} />
-        </div>
+        <section aria-labelledby="my-communities" className="grid gap-4">
+          <h2 id="my-communities" className="text-section">
+            Your communities
+          </h2>
+          {communities.data.length > 0 ? (
+            <CommunityGrid communities={communities.data} events={events.data} />
+          ) : (
+            <EmptyState icon={Users} title="No communities yet">
+              Create one for your group, or join a friend's with an invite code.
+            </EmptyState>
+          )}
+        </section>
+        <NextUp events={events.data} />
       </>
     )
   } else if (error) {
@@ -70,10 +68,8 @@ export function DashboardPage() {
   return (
     <div className="grid gap-6">
       <title>Dashboard | Crew</title>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-title wrap-anywhere">Welcome back, {user?.name}</h1>
-        <CommunityActions />
-      </div>
+      <h1 className="text-lead font-normal wrap-anywhere normal-case">Welcome back, {user?.name}</h1>
+      <CommunityActions />
       {content}
     </div>
   )

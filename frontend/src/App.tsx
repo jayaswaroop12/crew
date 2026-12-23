@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { AuthProvider } from '@/auth/auth-provider'
 import { GuestOnly, RequireAuth } from '@/auth/route-guards'
+import { OverviewLayout } from '@/components/overview-layout'
 import { PageBoundary } from '@/components/page-boundary'
 import { PageLoading } from '@/components/page-states'
 import { PageTheme } from '@/components/page-theme'
@@ -62,8 +63,13 @@ function App() {
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               </Route>
               <Route element={<RequireAuth />}>
-                <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/community" element={<CommunitiesPage />} />
+                <Route element={<OverviewLayout />}>
+                  <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/events" element={<EventsPage />} />
+                  <Route path="/polls" element={<PollsPage />} />
+                  <Route path="/expenses" element={<ExpensesPage />} />
+                  <Route path="/community" element={<CommunitiesPage />} />
+                </Route>
                 <Route path="/communities/:id" element={<CommunityLayout />}>
                   <Route index element={<CommunityPage />} />
                   <Route path="members" element={<MembersPage />} />
@@ -79,9 +85,6 @@ function App() {
                   <Route path="expenses/:expenseId/edit" element={<ExpenseFormPage mode="edit" />} />
                 </Route>
                 <Route path="/join/:code" element={<JoinPage />} />
-                <Route path="/events" element={<EventsPage />} />
-                <Route path="/polls" element={<PollsPage />} />
-                <Route path="/expenses" element={<ExpensesPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
               </Route>
               <Route path="*" element={<NotFoundPage />} />

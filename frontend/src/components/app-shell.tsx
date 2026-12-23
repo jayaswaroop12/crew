@@ -48,7 +48,7 @@ export function AppShell({ user }: { user: User }) {
           </Button>
         </div>
       </header>
-      <main id="content" tabIndex={-1} className="mx-auto w-full max-w-[1288px] flex-1 px-page py-6 outline-none">
+      <main id="content" tabIndex={-1} className="mx-auto w-full max-w-[1288px] flex-1 px-page py-6 has-data-overview:max-w-[1440px] outline-none">
         <PageBoundary resetKey={pathname} fallback={<LoadingCards />}>
           <Outlet />
         </PageBoundary>

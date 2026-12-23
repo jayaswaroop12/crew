@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { CalendarDays } from 'lucide-react'
+import { OverviewTitle } from '@/components/overview-layout'
 import { EmptyState, ErrorCard, LoadingCards } from '@/components/page-states'
 import { Card } from '@/components/ui/card'
 import { UpcomingEventItem } from '@/components/upcoming-event-item'
@@ -11,10 +12,7 @@ export function EventsPage() {
   return (
     <div className="grid gap-6">
       <title>Events | Crew</title>
-      <div>
-        <h1 className="text-title">Events</h1>
-        <p className="text-muted-foreground">Upcoming events from all your communities</p>
-      </div>
+      <OverviewTitle title="Events">Upcoming events from all your communities</OverviewTitle>
       {events.data ? (
         events.data.length > 0 ? (
           <Card>

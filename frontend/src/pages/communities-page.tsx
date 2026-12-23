@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Users } from 'lucide-react'
 import { CommunityActions } from '@/components/community-actions'
 import { CommunityGrid } from '@/components/community-grid'
+import { OverviewTitle } from '@/components/overview-layout'
 import { EmptyState, ErrorCard, LoadingCards } from '@/components/page-states'
 import { crewApi, keys } from '@/lib/crew-api'
 
@@ -13,10 +14,8 @@ export function CommunitiesPage() {
   return (
     <div className="grid gap-6">
       <title>Your communities | Crew</title>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-title">Your communities</h1>
-        <CommunityActions />
-      </div>
+      <OverviewTitle title="Your communities">Your communities, in one place</OverviewTitle>
+      <CommunityActions />
       {communities.data && events.data ? (
         communities.data.length > 0 ? (
           <>

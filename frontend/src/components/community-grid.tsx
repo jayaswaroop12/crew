@@ -9,7 +9,7 @@ import { formatDate, plural, roleNames } from '@/lib/format'
 /** The events are sorted by date, so the first one of a community is its next one. */
 export function CommunityGrid({ communities, events }: { communities: Community[]; events: UpcomingEvent[] }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className="grid gap-4 @lg:grid-cols-2">
       {communities.map((community) => {
         const next = events.find((event) => event.communityId === community.id)
         return (

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ChartColumn } from 'lucide-react'
 import { useState } from 'react'
 import { FilterPills } from '@/components/filter-pills'
+import { OverviewTitle } from '@/components/overview-layout'
 import { EmptyState, ErrorCard, LoadingCards } from '@/components/page-states'
 import { PollSummary } from '@/components/poll-summary'
 import { Card } from '@/components/ui/card'
@@ -14,10 +15,7 @@ export function PollsPage() {
   return (
     <div className="grid gap-6">
       <title>Polls | Crew</title>
-      <div>
-        <h1 className="text-title">Polls</h1>
-        <p className="text-muted-foreground">Polls from all your communities</p>
-      </div>
+      <OverviewTitle title="Polls">Polls from all your communities</OverviewTitle>
       {polls.data ? (
         <PollList polls={polls.data} />
       ) : polls.error ? (
@@ -51,7 +49,7 @@ function PollList({ polls }: { polls: Poll[] }) {
       {shown.length > 0 ? (
         <>
           <h2 className="sr-only">{filter} polls</h2>
-          <ul className="grid items-start gap-4 md:grid-cols-2">
+          <ul className="grid gap-4">
             {shown.map((poll) => (
               <li key={poll.id}>
                 <Card>

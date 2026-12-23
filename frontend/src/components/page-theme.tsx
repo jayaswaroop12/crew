@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'react'
 import { useLocation } from 'react-router'
+import { ColourWipe } from '@/components/colour-wipe'
 import { themeOf } from '@/lib/themes'
 
 /** Writes the theme of the open page on <html>, so that windows and lists above the page have its colours too. */
@@ -9,5 +10,5 @@ export function PageTheme() {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
-  return null
+  return <ColourWipe theme={theme} />
 }

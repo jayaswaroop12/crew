@@ -33,6 +33,8 @@
 
   --text-title: clamp(2.5rem, 6vw, 4rem);
   --text-title--line-height: 0.9;
+  --text-lead: clamp(1.75rem, 2.7vw, 2.5rem);
+  --text-lead--line-height: 1.02;
   --text-section: 1.625rem;
   --text-section--line-height: 1.1;
   --text-body: 1rem;
@@ -47,8 +49,32 @@
   --radius-pill: 999px;
 }
 
+/* When the theme changes, all accent parts change together, a moment after the circle starts.
+   The browser can only blend a variable when it knows that it is a colour. */
+@property --color-primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #d794bc;
+}
+@property --color-shade {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #46584c;
+}
+
 /* lib/themes.ts decides which page has which theme, and writes it on <html>. */
 @layer base {
+  :root {
+    transition:
+      --color-primary 0.35s 0.4s,
+      --color-shade 0.35s 0.4s;
+  }
+  [data-theme='sage'] {
+    --color-background: #5a6f60;
+    --color-shade: #46584c;
+    --color-primary: #d794bc;
+    --color-primary-hover: #e3b2cf;
+  }
   [data-theme='blue'] {
     --color-background: #56737f;
     --color-shade: #435c67;
