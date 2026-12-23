@@ -1,0 +1,4 @@
+# These files also run inside Linux containers, so they need Linux line endings on Windows too
+Dockerfile text eol=lf
+*.conf text eol=lf
+scripts/setup-db.sql text eol=lf

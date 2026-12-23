@@ -1,0 +1,3 @@
+# Never copied into the image
+target/
+.env*

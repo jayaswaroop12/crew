@@ -1,0 +1,63 @@
+# Starts all of Crew in Docker: the database, the backend and the website. Run it with run-docker.ps1.
+# Docker Compose reads the secrets from the .env file. They are never written here.
+name: crew
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run run-docker.ps1 once, it creates the .env file}
+      CREW_DB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql # the data stays here when the containers are removed
+      # Runs once, when the data folder is still empty. The same script sets up the database on Windows.
+      - ./scripts/setup-db.sql:/docker-entrypoint-initdb.d/1-setup-db.sql:ro
+    configs:
+      - source: lock-postgres
+        target: /docker-entrypoint-initdb.d/2-lock-postgres.sql
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U crew_app -d crew_db
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+    # No "ports" here: only the other containers can reach the database
+
+  backend:
+    build: ./backend
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/crew_db
+      DB_USERNAME: crew_app
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Run run-docker.ps1 once, it adds JWT_SECRET to the .env file}
+      FRONTEND_ORIGIN: http://localhost:3000
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      MAIL_MODE: ${MAIL_MODE:-console}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      # Believe nginx when it tells us the address of a visitor
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      TZ: Asia/Kolkata
+    <<: &locked # the program can neither change its own files nor get more rights
+      read_only: true
+      tmpfs: [/tmp]
+      cap_drop: [ALL]
+      security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+
+  web:
+    build: ./frontend
+    depends_on:
+      backend: { condition: service_healthy, restart: true }
+    ports:
+      - "127.0.0.1:3000:8080" # only this computer can open it, because it has no HTTPS
+    <<: *locked
+
+volumes:
+  db-data:
+
+configs:
+  # The backend uses the normal user crew_app. Without a password, nobody can log in as administrator over the network.
+  lock-postgres:
+    content: ALTER ROLE postgres PASSWORD NULL;

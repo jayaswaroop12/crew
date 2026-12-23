@@ -1,0 +1,4 @@
+# Never copied into the image
+node_modules/
+dist/
+.env*

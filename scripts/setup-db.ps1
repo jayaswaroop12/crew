@@ -6,26 +6,9 @@ $root    = Split-Path $PSScriptRoot -Parent
 $envFile = Join-Path $root '.env'
 $psql    = "$env:ProgramFiles\PostgreSQL\18\bin\psql.exe"
 
-if (Test-Path $envFile) {
-    # Reuse the password that is already saved
-    $line = Get-Content $envFile | Where-Object { $_ -match '^DB_PASSWORD=' } | Select-Object -First 1
-    $appPassword = $line -replace '^DB_PASSWORD=', ''
-} else {
-    # Make a strong random password (48 hex characters)
-    $bytes = New-Object byte[] 24
-    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-    $rng.GetBytes($bytes)
-    $appPassword = -join ($bytes | ForEach-Object { $_.ToString('x2') })
-    $text = "DB_URL=jdbc:postgresql://localhost:5432/crew_db`nDB_USERNAME=crew_app`nDB_PASSWORD=$appPassword`nSERVER_PORT=8081`nCOOKIE_SECURE=false`nSWAGGER_ENABLED=true`n"
-    [IO.File]::WriteAllText($envFile, $text)
-}
-
-# Add a random key for signing login tokens, if there is none yet
-if (-not (Select-String -Path $envFile -Pattern '^JWT_SECRET=' -Quiet)) {
-    $key = New-Object byte[] 48
-    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($key)
-    [IO.File]::AppendAllText($envFile, "JWT_SECRET=$([Convert]::ToBase64String($key))`n")
-}
+& (Join-Path $PSScriptRoot 'new-env.ps1')
+$line = Get-Content $envFile | Where-Object { $_ -match '^DB_PASSWORD=' } | Select-Object -First 1
+$appPassword = $line -replace '^DB_PASSWORD=', ''
 
 if (-not $appPassword) { Write-Host 'DB_PASSWORD is missing in .env' -ForegroundColor Red; exit 1 }
 
