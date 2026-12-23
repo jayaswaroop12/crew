@@ -64,10 +64,16 @@
 
 /* lib/themes.ts decides which page has which theme, and writes it on <html>. */
 @layer base {
-  :root {
+  :root,
+  .theme-fade {
     transition:
       --color-primary 0.35s 0.4s,
       --color-shade 0.35s 0.4s;
+  }
+  /* A part of the page can have its own theme, such as a slide of the home page. These follow it. */
+  [data-theme] {
+    --color-accent: var(--color-shade);
+    --color-track: var(--color-shade);
   }
   [data-theme='sage'] {
     --color-background: #5a6f60;
@@ -166,4 +172,12 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* The home page stops at each slide, except while a finger drags it. */
+html:has([data-story]) {
+  scroll-snap-type: y mandatory;
+}
+html[data-dragging] {
+  scroll-snap-type: none;
 }

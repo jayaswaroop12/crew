@@ -107,8 +107,9 @@ Windows 64-bit. Use PowerShell commands and Windows paths. Prefer winget.
 
 ## UI design (APPROVED)
 The design is called "Spin". The user approved it on 23 Dec 2026; it replaces "Sunset Citrus". The full description is in
-`design-reference/DESIGN.md`, and `design-reference/pictures` shows how it must look. Do not invent a different style.
-If the user wants a change, update this design description first, then the code.
+`design-reference/DESIGN.md`, and `design-reference/pictures` shows how it must look. On the same day the user approved a
+moving preview that adds sliding ("Sliding and 3D" below). Where the two differ, this file is right. Do not invent a
+different style. If the user wants a change, update this design description first, then the code.
 
 ### Theme: "Spin" (flat muted colours, big cream poster letters, spinning 3D objects)
 The colours are Tailwind theme tokens in `frontend/src/index.css`. `frontend/src/lib/themes.ts` says which page has which theme.
@@ -135,44 +136,64 @@ labels on every input, visible focus, contrast at least 4.5:1, buttons are real 
 `h1` on every page. Big decorative letters are hidden from screen readers. Every page needs loading (skeleton), empty and
 error states, and form validation messages (Zod).
 
-3D and motion: at most one 3D scene per page, only on the home page, the login pages and the overview pages. It stops off
-screen, and the friends rest after about 5 seconds until someone touches them. Auto-play has a pause button. With
-`prefers-reduced-motion` nothing turns, and the new colour simply appears. The colour circle runs only between main areas.
-Without WebGL2 the page works without 3D.
+### Sliding and 3D (six ideas, approved with the moving preview)
+1. **Home page slides**: scrolling or dragging moves the colours, letters and 3D phones in from the side.
+2. **Login changes sides**: between Register and Log in the form slides across, and the phone spins to the other side.
+3. **Pages turn like a cube** between the home page, the login pages and the inside of Crew.
+4. **Event cards in 3D** on the dashboard: slide them; tap the answer and the card turns around to show the choices.
+5. **Friends walk in**: between main pages the next friend walks in with a spin, the letters fly by one after the other and
+   the page slides along. By menu, by swiping, by dragging the friend, or with the left and right arrow keys.
+6. **A community slides up**: a slanted panel in the ring colour rises, the crown friend gets smaller and moves to the right
+   corner. The parts of the community are cards that slide.
+
+How it works: one soft spring (`frontend/src/lib/slide.ts`) moves the 3D, letters, cards and menu together. The old page
+leaves as a still copy, so the real page changes at once and login, roles and API calls are not touched.
+Rules: at most one 3D scene per page, only on the home page, the login pages, the main pages and the community page. It
+stops off screen, and the friends rest after about 5 seconds until someone moves. Nothing starts to slide by itself.
+Everything that slides also has buttons and works with the keyboard; hidden cards cannot be reached. With
+`prefers-reduced-motion` nothing turns or slides, and the new page or card simply appears. Without WebGL2 the page works
+without 3D. The colour circle runs only between main areas.
 
 ### Layout shell (all pages for logged-in users)
 The theme colour fills the page. Top bar: framed CREW logo (opens the dashboard), a round notification bell with the unread
 count, the user's name and "Log out". Menu: an ink pill at the bottom of the screen with **Home** (`/dashboard`), **Events**,
-**Polls**, **Bills** (`/expenses`) and **Friends** (`/community`). The active item has the accent colour. Pages of one
-community belong to their area, for example an event to Events.
+**Polls**, **Bills** (`/expenses`) and **Friends** (`/community`). The active item has the accent colour, which glides from
+item to item. Pages of one community belong to their area, for example an event to Events. A new page opens at its top.
 
 ### Home page (`/`, for visitors; logged-in users go to `/dashboard`)
-1. Hero in three layers: "PLANS / POLLS" and "BILLS / PALS" behind, the spinning 3D phone with four small friends in the middle,
-   "ONE CREW" in front, and under it "Plan it, vote on it, split it". Top bar with Log in, the logo and "Join Crew" (opens
-   Register). A round pause button, a half-circle "next" button, and four pills: Events, Polls, Bills, Friends.
-2. Four colour bands, one for each theme. 3. Cream section "MAKE A CREW, SEND ONE LINK". 4. Ink footer.
+Six slides. Scroll, drag, press the half-circle "next" button, the arrow keys, or one of the four pills Events, Polls,
+Bills and Friends. Each slide comes in from the right with a slanted edge in its own theme colour.
+1. Hero in three layers: "PLANS / POLLS" and "BILLS / PALS" behind, the spinning 3D phone with four small friends in the
+   middle, "ONE CREW" in front, and under it "Plan it, vote on it, split it". Top bar: "Inside Crew", "How to start", "Log
+   in", the logo and "Join Crew" (opens Register).
+2. to 5. "EVENTS", "POLLS", "BILLS", "FRIENDS": the word flies in behind the phone of that colour, with one short text.
+6. Cream slide "MAKE A CREW, SEND ONE LINK" with "Join Crew", and the ink footer.
 
 ### Screens
-1. **Register and Login (`/auth`)**: split layout. Left: logo, the spinning phone, headline "Plan,
+1. **Register and Login (`/auth`)**: split layout with a slanted dark band. One half: the spinning phone, headline "Plan,
    split and decide with your crew.", one line of text and 3 benefits (secure JWT sign-in; Owner, Admin and
-   Member roles; only your crew sees your plans). On phones only the headline. Right: cream card with two tabs.
+   Member roles; only your crew sees your plans). On phones only the headline. Other half: cream card with two tabs. For
+   Register the card is on the right, for Log in it slides to the left.
    REGISTER is shown first for new visitors. Register fields: Full name, Email, Password (min 8), Confirm password,
    button "Create account", link "Already registered? Log in". After success, switch to the Login tab with a green
    message "Registration successful. Please log in to continue." Login fields: Email, Password, button "Log in", link
    "New user? Register here". Wrong credentials show a safe generic error. Logged-in users are redirected to
    /dashboard.
 2. **Dashboard (`/dashboard`)**: big word "HELLO" with the party hat friend, title "Welcome back, <name>"; buttons
-   "Create community" and "Join with invite code"; 4 stat cards (Communities, Upcoming events, Open polls, "You are
-   owed" in green); a grid of community cards (name, role tag, member count, next event, "Open community" button); a
-   "Next up" card listing upcoming events with date badge, community name and the user's RSVP tag.
-3. **Community page (`/communities/:id`)**: "You are the <role>" tag, the community name as the big title, the crown
-   friend, summary line (members, events, open polls), overlapping member avatars, a link "Manage members and roles",
-   and an Invite link box with a Copy button. Below, two columns. Left: "Events" with a "New event" button (Owner and
-   Admin only) and filter pills Upcoming and Past, event cards (date badge, title, time, venue, budget) with RSVP pills
-   Going / Maybe / Can't go and counts, then a "Recent activity" card. Past shows the newest event first, with its full
-   date and the final answers as text instead of the RSVP pills. Right: a poll card with live result bars and an "Open
-   polls" button, and a "Balances" card (green amounts owed to you, red amounts you owe) with an "Open expenses"
-   button.
+   "Create community" and "Join with invite code"; one cream strip with 4 numbers (Communities, Upcoming events, Open
+   polls, "You are owed" in green); "Next up": the next 5 events as sliding 3D cards (date, community, title, time, and a
+   button with my answer that turns the card around to Going, Maybe, Can't go), with a link to all events; then "Your
+   communities" as rows (member count, name, role tag, next event, "Open community" button).
+3. **Community page (`/communities/:id`)**: slides up over the ring colour with the small crown friend. "You are the <role>"
+   tag, a link back to all communities, the community name as the big title, the description, a summary line (members,
+   events, open polls) and "Copy invite link" (Owner and Admin). Below, five sliding cards, Events in front:
+   - People: the first members with avatar and role, a link "Manage members and roles", and the invite link as text.
+   - Events: "New event" (Owner and Admin), filter pills Upcoming and Past, events (date badge, title, time, venue, budget)
+     with RSVP pills Going / Maybe / Can't go and counts. The first 3 are shown, "Show all" opens the rest. Past shows the
+     newest event first, with its full date and the final answers as text instead of the RSVP pills.
+   - Polls: the newest open poll with live results, "New poll" (Owner and Admin) and "Open polls".
+   - Balances: green amounts owed to you, red amounts you owe, and "Open expenses".
+   - Recent activity.
 4. **Members and roles (`/communities/:id/members`)**: table (Member with avatar, Email, Role, Joined, Actions).
    Role is a dropdown. Only the Owner can change roles or promote and demote admins; the Owner row is locked and
    has no Remove. Owner and Admin can remove members. Below the table, three cards explaining what Owner, Admin
@@ -189,7 +210,7 @@ community belong to their area, for example an event to Events.
    Time, Budget in rupees (optional). Main button "Create event" or "Save changes", next to "Cancel".
 7. **Events (`/events`, menu)**: big word "EVENTS" with the party hat friend. Upcoming events from all my communities as
    rows with date, community name and a button with my answer. One tap on it opens the three choices Going, Maybe,
-   Can't go.
+   Can't go. After an answer the friend jumps for joy.
 
 8. **Polls (`/polls`, menu)**: big word "POLLS" with the friend holding a sign. Polls from all my communities, with
    filter pills Open and Closed. Each poll shows the question, community name, deadline, tags "Anonymous" and "Multiple

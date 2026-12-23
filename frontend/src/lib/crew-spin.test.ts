@@ -10,7 +10,7 @@ const styles = readFileSync('src/index.css', 'utf8')
 it('gives up without an error when the browser has no WebGL2', () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   const host = document.createElement('div')
-  expect(mountSpin(host, { kind: 'friend', theme: 'sage' })).toBeNull()
+  expect(mountSpin(host, { kind: 'friends', look: () => ({ at: 0, x: 0.5, y: 0.5, size: 1 }) })).toBeNull()
   expect(host).toBeEmptyDOMElement()
 })
 

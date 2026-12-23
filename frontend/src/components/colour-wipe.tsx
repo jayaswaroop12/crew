@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { reducedMotion } from '@/lib/motion'
+import { mayMove } from '@/lib/motion'
 import type { Theme } from '@/lib/themes'
 
 const GROW = { duration: 1050, easing: 'cubic-bezier(.6,.02,.3,1)', fill: 'both' } as const
@@ -16,7 +16,7 @@ export function ColourWipe({ theme }: { theme: Theme }) {
     const before = shown.current
     shown.current = theme
     const layers = box.current
-    if (!layers || before === theme || reducedMotion() || typeof layers.animate !== 'function') return
+    if (!layers || before === theme || !mayMove() || typeof layers.animate !== 'function') return
 
     // The page already has the new colour. The old one covers it until the circle is complete.
     const [old, ring, fresh] = Array.from(layers.children) as HTMLElement[]

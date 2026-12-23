@@ -1,31 +1,34 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
-import type { Spin } from '@/lib/crew-spin'
-import type { Theme } from '@/lib/themes'
+import { useEffect, useRef, useState } from 'react'
+import type { Look, Spin } from '@/lib/crew-spin'
+import type { Slide } from '@/lib/slide'
 import { cn } from '@/lib/utils'
 
 type Props = {
-  kind: 'phone' | 'friend'
-  theme: Theme
-  /** A new number means one full turn: forwards when it is higher than before, backwards when it is lower. */
-  step?: number
+  kind: 'phones' | 'friends'
+  /** Says what stands where at this moment. The scene calls it before it draws a picture. */
+  look: () => Look
+  /** When one of these moves, the scene moves too. Always give the same array. */
+  slides: Slide[]
   /** Describes the picture for people who cannot see it. */
   label: string
-  /** The object leans towards the pointer inside this element. */
-  area?: RefObject<HTMLElement | null>
   className?: string
 }
 
-/** The spinning 3D friend or phone. An old browser without 3D shows nothing here, and the page still works. */
-export function SpinScene({ kind, theme, step = 0, label, area, className }: Props) {
+/** The 3D friends or phones. An old browser without 3D shows nothing here, and the page still works. */
+export function SpinScene({ kind, look, slides, label, className }: Props) {
   const host = useRef<HTMLDivElement>(null)
-  const spin = useRef<Spin>(null)
-  const current = useRef({ theme, step })
+  const latestLook = useRef(look)
   const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    latestLook.current = look
+  }, [look])
 
   useEffect(() => {
     const place = host.current
     const possible = ['WebGL2RenderingContext', 'IntersectionObserver', 'ResizeObserver', 'matchMedia'].every((name) => name in window)
     if (!place || !possible) return
+    let spin: Spin | null = null
     let gone = false
     // Lazy loading: the 3D code is downloaded when this place appears on the screen for the first time
     const seen = new IntersectionObserver((entries) => {
@@ -34,33 +37,28 @@ export function SpinScene({ kind, theme, step = 0, label, area, className }: Pro
       import('@/lib/crew-spin')
         .then(({ mountSpin }) => {
           if (gone) return
-          spin.current = mountSpin(place, { kind, theme: current.current.theme, area: area?.current })
-          setReady(spin.current !== null)
+          spin = mountSpin(place, { kind, look: () => latestLook.current() })
+          setReady(spin !== null)
         })
         .catch(() => {}) // no 3D is not a problem: it is only decoration
     })
     seen.observe(place)
+    const stopWatching = slides.map((slide) => slide.watch(() => spin?.wake()))
     // Cleanup: React runs this when the page closes. Without it the 3D would go on working unseen.
     return () => {
       gone = true
       seen.disconnect()
-      spin.current?.destroy()
-      spin.current = null
+      for (const stop of stopWatching) stop()
+      spin?.destroy()
     }
-  }, [kind, area])
-
-  useEffect(() => {
-    const before = current.current
-    current.current = { theme, step }
-    if (before.step !== step) spin.current?.turnTo(theme, step > before.step ? 1 : -1)
-  }, [theme, step])
+  }, [kind, slides])
 
   return (
     <div
       ref={host}
       role={ready ? 'img' : undefined}
       aria-label={ready ? label : undefined}
-      className={cn('relative transition-opacity duration-500', !ready && 'opacity-0', className)}
+      className={cn('pointer-events-none transition-opacity duration-500', !ready && 'opacity-0', className)}
     />
   )
 }

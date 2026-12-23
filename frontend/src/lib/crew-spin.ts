@@ -1,23 +1,35 @@
-// The spinning 3D friend and phone. It uses WebGL2, the browser's own 3D drawing, without a library.
+// The spinning 3D friends and phones. It uses WebGL2, the browser's own 3D drawing, without a library.
 // The browser downloads this file only when a 3D scene appears on the screen (see spin-scene.tsx).
 import { colours, phonePictures, pictureFonts } from '@/lib/crew-spin-pictures'
 import { cross, dot, normalize, PHONE_HEIGHT, PHONE_WIDTH, shapes, subtract, type ShapeName, type Vec3 } from '@/lib/crew-spin-shapes'
+import { wrap } from '@/lib/motion'
+import { DRAW_NOW } from '@/lib/photo'
 import type { Theme } from '@/lib/themes'
 
-export type SpinOptions = {
-  kind: 'phone' | 'friend'
-  theme: Theme
-  /** The object leans towards the pointer inside this element. Without it: inside the scene. */
-  area?: HTMLElement | null
+/** What the scene shows at one moment. The page decides it, and the scene asks for it before every picture. */
+export type Look = {
+  /** Which friend or phone stands in front. 1.5 is halfway between number 1 and number 2. */
+  at: number
+  /** Where it stands in the scene: 0 is left or top, 1 is right or bottom. */
+  x: number
+  y: number
+  /** 1 fills the height of the scene. */
+  size: number
+  /** Phones: 1 lets the phones beside it look in from the sides. */
+  open?: number
+  /** Phones: 1 is one more full turn. */
+  turn?: number
+  /** Friends: from 0 to 1 is one jump for joy. */
+  joy?: number
 }
+export type SpinOptions = { kind: 'phones' | 'friends'; look: () => Look }
 export type Spin = {
-  /** One full turn. The new colours and pictures appear at a quarter of it, when nobody can see the change. */
-  turnTo: (theme: Theme, direction: 1 | -1) => void
+  /** Something has moved: draw again, and stay awake for a while. */
+  wake: () => void
   destroy: () => void
 }
 
-const TURN = 1.25 // seconds
-const REST_AFTER = 5 // seconds without a touch or a turn; then the friends stand still and save battery
+const REST_AFTER = 5 // seconds without a movement; then the friends stand still and save battery
 
 // ---- 4x4 matrices: they turn 3D positions into places on the screen ----
 
@@ -54,9 +66,6 @@ const NO_ROTATION = [1, 0, 0, 0, 1, 0, 0, 0, 1]
 
 /** "#ff8800" as red, green and blue from 0 to 1, for the light calculation. */
 const light = (hex: string) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2) as Vec3
-
-/** Slow, fast, slow: from 0 to 1. */
-const easeInOut = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2)
 
 const PINK = light('#D794BC')
 const ORANGE = light('#F47A52')
@@ -149,10 +158,21 @@ function uploadPicture(gl: WebGL2RenderingContext, picture: HTMLCanvasElement) {
 
 type Part = { at?: Vec3; size?: number | Vec3; turn?: Vec3; colour?: Vec3; gloss?: number; picture?: WebGLTexture }
 
+/** What each of the five friends looks like, in the order of the menu. Two small friends always stand beside it. */
+const cast: { colour: Vec3; carries: 'partyHat' | 'balloons' | 'sign' | 'coins' | 'crown'; small: [Vec3, Vec3] }[] = [
+  { colour: PINK, carries: 'partyHat', small: [ORANGE, YELLOW] },
+  { colour: PINK, carries: 'balloons', small: [GREEN, ORANGE] },
+  { colour: ORANGE, carries: 'sign', small: [YELLOW, GREEN] },
+  { colour: YELLOW, carries: 'coins', small: [GREEN, PINK] },
+  { colour: GREEN, carries: 'crown', small: [PINK, ORANGE] },
+]
+const FRIEND_SIZE = 1.5
+const phoneThemes: Theme[] = ['sage', 'blue', 'olive', 'rose']
+
 /** Puts a 3D scene into `host`. Gives back null when this browser cannot draw it; the page works without it. */
-export function mountSpin(host: HTMLElement, { kind, theme, area }: SpinOptions): Spin | null {
+export function mountSpin(host: HTMLElement, { kind, look }: SpinOptions): Spin | null {
   const canvas = document.createElement('canvas')
-  canvas.className = 'absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing'
+  canvas.className = 'absolute inset-0 size-full'
   const gl = canvas.getContext('webgl2', { antialias: true })
   const program = gl && buildProgram(gl)
   if (!gl || !program) return null
@@ -177,16 +197,10 @@ export function mountSpin(host: HTMLElement, { kind, theme, area }: SpinOptions)
   const pictures = new Map<Theme, { screen: WebGLTexture; back: WebGLTexture }>()
 
   const lessMotion = matchMedia('(prefers-reduced-motion: reduce)')
-  let shown = theme
-  let before = theme
-  let direction = 1
-  let turnStart = -TURN
   let time = 0 // real seconds
   let restAt = REST_AFTER
   let energy = 1 // 1 awake, 0 resting
   let clock = 0 // the time of the friends: it slows down and stops when they rest
-  let yaw = 0 // how far someone has dragged the object
-  let dragX: number | null = null
   let pointer = { x: 0, y: 0 }
   let lean = { x: 0, y: 0 } // follows the pointer softly
   let visible = false
@@ -200,7 +214,7 @@ export function mountSpin(host: HTMLElement, { kind, theme, area }: SpinOptions)
   function draw(name: ShapeName, { at = [0, 0, 0], size = 1, turn, colour = DARK, gloss = 0.6, picture }: Part = {}) {
     const mesh = meshes.get(name)
     const scale = typeof size === 'number' ? [size, size, size] : size
-    if (!gl || !mesh || scale[0] < 0.02) return
+    if (!gl || !mesh) return
     gl.uniform3fv(uniform.size, scale)
     gl.uniform3fv(uniform.at, at)
     gl.uniformMatrix3fv(uniform.turn, false, turn ? rotation(turn) : NO_ROTATION)
@@ -214,7 +228,7 @@ export function mountSpin(host: HTMLElement, { kind, theme, area }: SpinOptions)
     gl.drawArrays(gl.TRIANGLES, 0, mesh.count)
   }
 
-  function drawFriend(at: Vec3, size: number, turn: number, colour: Vec3, blink: boolean) {
+  function drawFriend(at: Vec3, size: number, turn: number, colour: Vec3, blink = false) {
     draw('friend', { at, size, turn: [0, turn, 0], colour })
     const c = Math.cos(turn)
     const s = Math.sin(turn)
@@ -231,22 +245,100 @@ export function mountSpin(host: HTMLElement, { kind, theme, area }: SpinOptions)
   /** Eyes close for a moment now and then, but never while the friends rest. */
   const blinks = (offset = 0) => energy > 0.5 && Math.sin(clock * 1.3 + offset) > 0.985
 
-  function drawPhone(now: Theme, turned: number, still: boolean, tilt: number, narrow: boolean) {
-    const { accent, body } = themeLight[now]
-    const angle = turned + (still ? -0.2 : -0.16 + Math.sin(clock * 0.8) * 0.1) + yaw + lean.x * 0.35
-    groupTurn = rotation([lean.y * 0.22 + 0.04, angle, -0.05 + tilt])
-    groupAt = [0, (still ? 0 : Math.sin(clock * 1.5) * 0.05) + (narrow ? 0.1 : 0.16), 0]
+  function drawThing(name: (typeof cast)[number]['carries']) {
+    const size = FRIEND_SIZE
+    if (name === 'partyHat') {
+      draw('partyHat', { at: [0, 1.2 * size, 0], size, colour: PAPER })
+      draw('ball', { at: [0, 1.72 * size, 0], size: 0.1 * size, colour: ORANGE })
+    } else if (name === 'balloons') {
+      const balloons: [number, number, number, Vec3][] = [
+        [0.98, 2.1, 0.1, YELLOW],
+        [1.32, 1.72, 0.3, GREEN],
+        [0.78, 1.55, 0.5, ORANGE],
+      ]
+      balloons.forEach(([left, height, z, colour], i) => {
+        const x = left + Math.sin(clock + i) * 0.03
+        const y = height + Math.sin(clock * 1.4 + i * 2) * 0.06
+        draw('ball', { at: [x, y, z], size: [0.3, 0.36, 0.3], colour, gloss: 1 })
+        draw('ball', { at: [x, y - 0.38, z], size: 0.05, colour })
+        const string: Vec3 = [(x + 0.62) / 2 + 0.1, y - 1.12, z]
+        draw('post', { at: string, size: [0.25, 0.62, 0.25], turn: [0, 0, (0.7 - x) * 0.5], colour: PAPER })
+      })
+    } else if (name === 'sign') {
+      const slant: Vec3 = [0, 0, -0.1]
+      draw('post', { at: [0.86, 0.42, 0.42], turn: slant, colour: WOOD })
+      draw('sign', { at: [0.98, 1.72, 0.42], turn: slant, colour: PAPER })
+      const bars = [0.16, 0.3, 0.44]
+      bars.forEach((full, i) => {
+        const height = full * (0.85 + 0.15 * Math.sin(clock * 1.6 + i * 1.7)) // the votes go up and down a little
+        const at: Vec3 = [0.98 + (i - 1) * 0.2, 1.55 + height / 2, 0.475]
+        draw('sign', { at, size: [0.14, height * 1.1, 0.3], turn: slant, colour: FRIENDS[i] })
+      })
+    } else if (name === 'coins') {
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 + clock * 0.8
+        const y = 0.55 + Math.sin(a * 2 + clock) * 0.22
+        draw('coin', { at: [Math.cos(a) * 1.05, y, Math.sin(a) * 1.05], size: 0.8, turn: [Math.PI / 2, a, 0], colour: GOLD, gloss: 1 })
+      }
+    } else {
+      draw('band', { at: [0, 1.19 * size, 0], size, colour: GOLD, gloss: 1 })
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.3
+        draw('spike', { at: [Math.cos(a) * 0.23 * size, 1.31 * size, Math.sin(a) * 0.23 * size], size, colour: GOLD, gloss: 1 })
+      }
+    }
+  }
+
+  /** Five friends stand in a big circle. The circle turns until the right one is in front of us. */
+  function drawFriends({ at, joy = 0 }: Look, radius: number) {
+    cast.forEach(({ colour, carries, small }, i) => {
+      const away = wrap(i - at, cast.length) // 0: in front of us, 1: one place to the right
+      if (Math.abs(away) > 1.02) return
+      const angle = (away * Math.PI * 2) / cast.length
+      const x = Math.sin(angle) * radius
+      const z = (Math.cos(angle) - 1) * radius
+      const walking = Math.abs(Math.sin(Math.PI * away)) // 0 in its place, 1 on the way
+      const hop = walking * 0.4 + Math.sin(Math.PI * joy) * 0.55 + Math.sin(clock * 1.5) * 0.03
+      gl?.uniform3fv(uniform.accent, colour)
+      groupTurn = rotation([
+        lean.y * 0.15,
+        (away + joy) * Math.PI * 2 + lean.x * 0.5 + Math.sin(clock * 0.8) * 0.16,
+        walking * Math.sign(away) * -0.12,
+      ])
+      groupAt = [x, -1.02 + hop, z]
+      drawFriend([0, 0, 0], FRIEND_SIZE, 0, colour, blinks())
+      drawThing(carries)
+
+      groupTurn = NO_ROTATION
+      groupAt = [0, 0, 0]
+      const places = [
+        [-1.12, -0.5, 0.72],
+        [1.15, -0.35, 0.6],
+      ]
+      places.forEach(([side, depth, size], j) => {
+        const jump = Math.max(0, Math.sin(clock * 2.2 + j * 2)) ** 6 * 0.16 * energy
+        const cheer = Math.max(0, Math.sin(Math.PI * Math.min(1, joy * 1.25 - j * 0.12))) * 0.45
+        const step = Math.abs(Math.sin(Math.PI * away * 2)) * 0.2
+        const where: Vec3 = [x + side, -1.05 + jump + cheer + step, z + depth]
+        drawFriend(where, size, side * -0.3 + away * Math.PI * 2, small[j])
+      })
+    })
+  }
+
+  function drawPhone(theme: Theme, angle: number) {
+    const { accent, body } = themeLight[theme]
+    gl?.uniform3fv(uniform.accent, accent)
     draw('phone', { colour: body, gloss: 1 })
     draw('button', { at: [PHONE_WIDTH / 2 + 0.005, 0.55, 0], colour: accent })
     draw('button', { at: [-PHONE_WIDTH / 2 - 0.005, 0.75, 0], size: [1, 0.7, 1], colour: body })
     draw('button', { at: [-PHONE_WIDTH / 2 - 0.005, 0.38, 0], size: [1, 0.7, 1], colour: body })
-    const facing = Math.cos(angle)
-    const picture = pictures.get(now)
-    if (facing > -0.1) {
+    const facing = Math.cos(angle) // 1: we see the screen, -1: we see the back
+    const picture = pictures.get(theme)
+    if (facing > -0.35) {
       draw('screen', { gloss: 0.35, picture: picture?.screen })
       draw('camera', { at: [0, PHONE_HEIGHT / 2 - 0.2, 0.108], gloss: 0.3 })
     }
-    if (facing < 0.1) {
+    if (facing < 0.35) {
       draw('back', { gloss: 0.8, picture: picture?.back })
       for (const y of [1.28, 0.86]) {
         draw('lens', { at: [0.42, y, -0.1], turn: [-Math.PI / 2, 0, 0], colour: accent })
@@ -254,76 +346,41 @@ export function mountSpin(host: HTMLElement, { kind, theme, area }: SpinOptions)
       }
       draw('ball', { at: [0.06, 1.28, -0.1], size: 0.07, colour: GOLD })
     }
-    // Four friends circle around the phone while it turns
+  }
+
+  /** Four phones, one for each theme, in a circle too. Four small friends circle around the one in front. */
+  function drawPhones({ at, open = 0, turn = 0 }: Look, narrow: boolean) {
+    phoneThemes.forEach((theme, i) => {
+      const away = i - at
+      if (Math.abs(away) > 1.05 || (Math.abs(away) > 0.98 && open < 0.02)) return
+      const radius = 13.5 - open * 2
+      const angle = (away + turn) * Math.PI * 2 - away * 0.5 - 0.16 + Math.sin(clock * 0.8) * 0.1 + lean.x * 0.35
+      groupTurn = rotation([lean.y * 0.22 + 0.04, angle, -0.05 - Math.sin(Math.PI * away) * 0.22])
+      groupAt = [
+        Math.sin(away * 1.05) * radius,
+        Math.sin(clock * 1.5) * 0.05 + (narrow ? 0.1 : 0.16),
+        (Math.cos(away * 1.05) - 1) * radius,
+      ]
+      drawPhone(theme, angle)
+    })
     groupTurn = NO_ROTATION
     groupAt = [0, 0, 0]
+    const turned = (turn - at) * Math.PI * 2
     const places = [
       [2.55, -1.3, 0.62],
       [0.62, -1.42, 0.74],
       [3.75, 0.3, 0.5],
       [5.7, 0.62, 0.5],
     ]
-    places.forEach(([start, y, size], i) => {
-      const a = start + turned + (still ? 0 : Math.sin(clock * 0.5 + i * 2) * 0.07)
-      const height = y + (still ? 0 : Math.sin(clock * 1.7 + i * 1.9) * 0.07)
-      const radius = narrow ? 1.344 : 1.68
-      drawFriend([Math.cos(a) * radius, height, Math.sin(a) * 0.95], size, -Math.cos(a) * 0.5 + turned, FRIENDS[i], blinks(i * 2))
+    places.forEach(([start, height, size], i) => {
+      const a = start + turned + Math.sin(clock * 0.5 + i * 2) * 0.07
+      const y = height + Math.sin(clock * 1.7 + i * 1.9) * 0.07
+      const where: Vec3 = [Math.cos(a) * (narrow ? 1.344 : 1.68), y, Math.sin(a) * 0.95]
+      drawFriend(where, size, -Math.cos(a) * 0.5 + turned, FRIENDS[i], blinks(i * 2))
     })
   }
 
-  function drawBigFriend(now: Theme, progress: number, turned: number, still: boolean, tilt: number) {
-    const size = 1.5
-    const angle = turned + yaw + lean.x * 0.5 + (still ? -0.15 : Math.sin(clock * 0.8) * 0.16)
-    const hop = still ? 0 : Math.sin(Math.PI * progress) * 0.35 + Math.sin(clock * 1.5) * 0.03
-    groupTurn = rotation([lean.y * 0.15, angle, tilt * 0.7])
-    groupAt = [0, -1.02 + hop, 0]
-    drawFriend([0, 0, 0], size, 0, themeLight[now].accent, !still && blinks())
-
-    // What the friend carries shrinks away in the first quarter, and the next thing grows
-    const grown = still ? 1 : progress > 0.25 ? easeInOut((progress - 0.25) / 0.5) : 1 - easeInOut(progress / 0.22)
-    if (now === 'sage') {
-      draw('partyHat', { at: [0, 1.2 * size, 0], size: size * grown, colour: PAPER })
-      draw('ball', { at: [0, 1.72 * size, 0], size: 0.1 * grown * size, colour: ORANGE })
-    } else if (now === 'blue') {
-      const slant: Vec3 = [0, 0, -0.1]
-      draw('post', { at: [0.86, 0.42, 0.42], size: grown, turn: slant, colour: WOOD })
-      draw('sign', { at: [0.98, 1.72, 0.42], size: grown, turn: slant, colour: PAPER })
-      const bars = [0.16, 0.3, 0.44]
-      bars.forEach((height, i) => {
-        const x = 0.98 + (i - 1) * 0.2
-        draw('sign', { at: [x, 1.55 + height / 2, 0.475], size: [0.14 * grown, height * 1.1 * grown, 0.3], turn: slant, colour: FRIENDS[i] })
-      })
-    } else if (now === 'olive') {
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2 + (still ? 0 : clock * 0.8)
-        const y = 0.55 + Math.sin(a * 2 + (still ? 0 : clock)) * 0.22
-        draw('coin', { at: [Math.cos(a) * 1.05, y, Math.sin(a) * 1.05], size: grown * 0.8, turn: [Math.PI / 2, a, 0], colour: GOLD, gloss: 1 })
-      }
-    } else {
-      draw('band', { at: [0, 1.19 * size, 0], size: size * grown, colour: GOLD, gloss: 1 })
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + 0.3
-        draw('spike', { at: [Math.cos(a) * 0.23 * size, 1.31 * size, Math.sin(a) * 0.23 * size], size: size * grown, colour: GOLD, gloss: 1 })
-      }
-    }
-
-    // Two small friends stand beside it. They jump a little, and once during every turn
-    groupTurn = NO_ROTATION
-    groupAt = [0, 0, 0]
-    const small = [
-      [-1.12, -0.5, 0.72],
-      [1.15, -0.35, 0.6],
-    ]
-    const order: Theme[] = ['sage', 'blue', 'olive', 'rose']
-    small.forEach(([x, z, scale], i) => {
-      const jump = Math.max(0, Math.sin(clock * 2.2 + i * 2)) ** 6 * 0.16 * energy
-      const cheer = progress < 1 ? Math.max(0, Math.sin(Math.PI * Math.min(1, progress * 1.2 - i * 0.12))) * 0.4 : 0
-      const colour = FRIENDS[(order.indexOf(now) + 1 + i) % 4]
-      drawFriend([x, -1.05 + (still ? 0 : jump + cheer), z], scale, -x * 0.3, colour, false)
-    })
-  }
-
-  function render(still: boolean) {
+  function render() {
     if (!gl) return
     const sharpness = Math.min(2, devicePixelRatio || 1)
     const width = Math.round(host.clientWidth * sharpness)
@@ -333,49 +390,53 @@ export function mountSpin(host: HTMLElement, { kind, theme, area }: SpinOptions)
       canvas.width = width
       canvas.height = height
     }
-    const progress = still ? 1 : easeInOut((time - turnStart) / TURN)
-    const now = progress > 0.25 ? shown : before
-    const tilt = Math.sin(Math.PI * progress) * 0.2 * direction
-    const turned = Math.PI * 2 * progress * direction
-
-    // The camera goes back until everything fits
+    const now = look()
     const aspect = width / height
-    const narrow = aspect < 0.8
+    const narrow = aspect < 1.25
+    const friends = kind === 'friends'
+
+    // The camera goes back until everything fits, and further back to make it smaller
     const zoom = 1 / Math.tan(0.2)
-    const [halfWidth, halfHeight] = kind === 'friend' ? [1.75, 1.6] : [narrow ? 1.72 : 2.35, 2.32]
-    const distance = Math.max(halfHeight * zoom, (halfWidth * zoom) / aspect) + 0.6
-    const middle = kind === 'friend' ? 0.2 : 0 // a little higher, so that the party hat fits
+    const halfHeight = friends ? 1.75 : 2.32
+    const halfWidth = friends ? 0 : narrow ? 1.72 : 2.35
+    const distance = (Math.max(halfHeight * zoom, (halfWidth * zoom) / aspect) + 0.6) / now.size
+    const middle = friends ? 0.2 : 0 // a little higher, so that the party hat fits
     const eye: Vec3 = [0, middle, distance]
+
+    // The circle of friends is so big that the next friend waits just outside the picture
+    const edge = (2 * Math.max(now.x, 1 - now.x) * aspect * distance) / zoom + 1.7
+    const radius = edge / Math.max(0.15, 0.951 - (0.691 * edge) / distance)
+
+    const lens = perspective(zoom, aspect, 1, distance + radius * 2 + 8)
+    lens[8] = 1 - 2 * now.x // these two move everything on the screen without turning it
+    lens[9] = 2 * now.y - 1
     gl.viewport(0, 0, width, height)
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    gl.uniformMatrix4fv(uniform.camera, false, multiply(perspective(zoom, aspect, 1, distance + 8), camera(eye, [0, middle, 0])))
+    gl.uniformMatrix4fv(uniform.camera, false, multiply(lens, camera(eye, [0, middle, 0])))
     gl.uniform3fv(uniform.eye, eye)
-    gl.uniform3fv(uniform.accent, themeLight[now].accent)
-
-    if (kind === 'phone') drawPhone(now, turned, still, tilt, narrow)
-    else drawBigFriend(now, progress, turned, still, tilt)
+    if (friends) drawFriends(now, radius)
+    else drawPhones(now, narrow)
   }
 
-  // ---- movement: the browser calls `step` before it draws the next picture, up to 60 times a second ----
+  // ---- movement: the browser calls `step` before it draws the next picture, about 60 times a second ----
   function step(milliseconds: number) {
     frame = 0
     const seconds = lastFrame ? Math.min(0.1, (milliseconds - lastFrame) / 1000) : 0
     lastFrame = milliseconds
     if (lessMotion.matches) {
-      yaw = lean.x = lean.y = 0
-      render(true) // one still picture, then stop
+      clock = lean.x = lean.y = 0
+      render() // one still picture, then stop
       return
     }
     time += seconds
-    const awake = time < restAt || dragX !== null
+    const awake = time < restAt
     energy += ((awake ? 1 : 0) - energy) * Math.min(1, seconds * 3)
     clock += seconds * energy
     const follow = 1 - 0.92 ** (seconds * 60)
     lean.x += (pointer.x - lean.x) * follow
     lean.y += (pointer.y - lean.y) * follow
-    if (dragX === null) yaw *= 0.95 ** (seconds * 60)
-    render(false)
+    render()
     if (awake || energy > 0.01) frame = requestAnimationFrame(step)
   }
 
@@ -397,42 +458,16 @@ export function mountSpin(host: HTMLElement, { kind, theme, area }: SpinOptions)
   // ---- what we listen to. `events.abort()` removes all of it at once ----
   const events = new AbortController()
   const { signal } = events
-  const zone = area ?? host
-  zone.addEventListener(
+  window.addEventListener(
     'pointermove',
     (event) => {
-      if (lessMotion.matches) return
-      const place = zone.getBoundingClientRect()
-      pointer = { x: ((event.clientX - place.left) / place.width) * 2 - 1, y: ((event.clientY - place.top) / place.height) * 2 - 1 }
-      if (dragX !== null) {
-        yaw += (event.clientX - dragX) * 0.012
-        dragX = event.clientX
-      }
-      wake()
+      pointer = { x: (event.clientX / innerWidth) * 2 - 1, y: (event.clientY / innerHeight) * 2 - 1 }
+      if (!lessMotion.matches) wake()
     },
     { signal },
   )
-  canvas.addEventListener(
-    'pointerdown',
-    (event) => {
-      if (lessMotion.matches) return
-      dragX = event.clientX
-      canvas.setPointerCapture(event.pointerId)
-      wake()
-    },
-    { signal },
-  )
-  for (const name of ['pointerup', 'pointercancel'] as const) {
-    canvas.addEventListener(
-      name,
-      () => {
-        dragX = null
-        wake()
-      },
-      { signal },
-    )
-  }
   canvas.addEventListener('webglcontextlost', () => (visible = false), { signal })
+  canvas.addEventListener(DRAW_NOW, render, { signal })
   lessMotion.addEventListener('change', wake, { signal })
 
   // It does not work while nobody can see it
@@ -449,13 +484,13 @@ export function mountSpin(host: HTMLElement, { kind, theme, area }: SpinOptions)
     onScreen.observe(host)
     resized.observe(host)
   }
-  if (kind === 'friend') {
+  if (kind === 'friends') {
     begin()
   } else {
-    // The pictures on the phone need the fonts first
+    // The pictures on the phones need the fonts first
     void Promise.allSettled(pictureFonts.map(([font, letters]) => document.fonts.load(font, letters))).then(() => {
       if (signal.aborted) return
-      for (const name of Object.keys(colours) as Theme[]) {
+      for (const name of phoneThemes) {
         const { screen, back } = phonePictures(name)
         pictures.set(name, { screen: uploadPicture(gl, screen), back: uploadPicture(gl, back) })
       }
@@ -464,13 +499,7 @@ export function mountSpin(host: HTMLElement, { kind, theme, area }: SpinOptions)
   }
 
   return {
-    turnTo(next, way) {
-      before = shown
-      shown = next
-      direction = way
-      turnStart = time
-      wake()
-    },
+    wake,
     destroy() {
       stop()
       events.abort()

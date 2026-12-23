@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { lazy, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
 import { AuthProvider } from '@/auth/auth-provider'
 import { GuestOnly, RequireAuth } from '@/auth/route-guards'
+import { AuthStage } from '@/components/auth-stage'
 import { OverviewLayout } from '@/components/overview-layout'
 import { PageBoundary } from '@/components/page-boundary'
 import { PageLoading } from '@/components/page-states'
@@ -25,6 +26,7 @@ const ExpensePage = lazy(() => import('@/pages/expense-page').then((file) => ({ 
 const ExpensesPage = lazy(() => import('@/pages/expenses-page').then((file) => ({ default: file.ExpensesPage })))
 const EventsPage = lazy(() => import('@/pages/events-page').then((file) => ({ default: file.EventsPage })))
 const ForgotPasswordPage = lazy(() => import('@/pages/forgot-password-page').then((file) => ({ default: file.ForgotPasswordPage })))
+const HomePage = lazy(() => import('@/pages/home-page').then((file) => ({ default: file.HomePage })))
 const JoinPage = lazy(() => import('@/pages/join-page').then((file) => ({ default: file.JoinPage })))
 const MembersPage = lazy(() => import('@/pages/members-page').then((file) => ({ default: file.MembersPage })))
 const NotificationsPage = lazy(() => import('@/pages/notifications-page').then((file) => ({ default: file.NotificationsPage })))
@@ -56,11 +58,13 @@ function App() {
           <PageTheme />
           <Pages>
             <Routes>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route element={<GuestOnly />}>
-                <Route path="/auth" element={<AuthPage />} />
-                <Route path="/verify-email" element={<VerifyEmailPage />} />
-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/" element={<HomePage />} />
+                <Route element={<AuthStage />}>
+                  <Route path="/auth" element={<AuthPage />} />
+                  <Route path="/verify-email" element={<VerifyEmailPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                </Route>
               </Route>
               <Route element={<RequireAuth />}>
                 <Route element={<OverviewLayout />}>

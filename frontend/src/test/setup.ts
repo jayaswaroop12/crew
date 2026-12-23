@@ -10,3 +10,5 @@ configure({ asyncUtilTimeout: 5000 })
 // The test browser (jsdom) lacks these, and the Select component needs them.
 Element.prototype.hasPointerCapture ??= () => false
 Element.prototype.scrollIntoView ??= () => {}
+// It cannot scroll, and would print an error for every page change.
+window.scrollTo = () => {}
