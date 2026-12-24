@@ -170,8 +170,8 @@ Every error has the same form: `timestamp`, `status`, `error`, `message`, `path`
 |---|---|
 | `backend` | The server: controllers, services, repositories, security and database migrations |
 | `frontend` | The website ([more about it](frontend/README.md)) |
-| `docs` | [Access matrix](docs/access-matrix.md), [ER diagram](docs/er-diagram.md), [committee questions](docs/committee-questions.md), [security scan](docs/security/README.md) and the Month 1 documents |
-| `scripts` | Database setup, the live data viewer and the security scan |
+| `docs` | [User manual](docs/user-manual.docx), [demo walkthrough](docs/demo-walkthrough.md), [project summary](docs/committee-summary.docx), [committee questions](docs/committee-questions.md), [access matrix](docs/access-matrix.md), [ER diagram](docs/er-diagram.md), [security scan](docs/security/README.md) and the Month 1 documents |
+| `scripts` | Database setup, the live data viewer, fresh dates for the demo data and the security scan |
 | `compose.yaml` | Describes the three Docker containers |
 
 ## Security in short

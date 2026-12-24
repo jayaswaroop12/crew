@@ -73,19 +73,31 @@ The person who owes the most pays the person who should get the most, and this i
 Each payment brings at least one person to zero, so 5 people need at most 4 payments. This is a greedy algorithm. It
 gives few payments, but not always the smallest possible number. (`DebtSimplifier.java`)
 
+## The 3D design
+
+**14. How do the 3D figures work?**
+The browser has WebGL, a tool that lets the graphics card draw 3D shapes on a canvas. A small program of our own (about
+7 kB) describes the figures and phones as shapes and turns them a little in every picture. It rests when nobody moves, to
+save battery. Without WebGL the page works without figures. (`crew-spin.ts`)
+
+**15. Does the movement make the website slower or harder to use?**
+One number moves softly to its goal, like a spring, and the letters, cards and figures all follow it. The real page changes
+at once, so login and roles are not touched. Everything that slides also has buttons and works with the keyboard. For
+people who asked their computer for less movement, nothing slides. (`slide.ts`)
+
 ## Quality and honesty
 
-**14. How do you know that it works?**
-There are 337 automated tests: 228 for the backend and 109 for the website. One test calls all 51 endpoints as owner,
+**16. How do you know that it works?**
+There are 401 automated tests: 228 for the backend and 173 for the website. One test calls all 51 endpoints as owner,
 admin, member, outsider and visitor. It also fails if someone adds an endpoint and forgets to test it. The tests cover
 99% of the service code. That shows the code was run, not that it has no mistakes.
 
-**15. What is Docker good for here?**
+**17. What is Docker good for here?**
 A container is a small package with a program and everything it needs. `compose.yaml` starts three of them: the database,
 the backend and nginx with the website. So Crew runs the same way on every computer, with one command. After every
 upload, GitHub also runs all tests and starts these containers by itself.
 
-**16. What are the limits of the project?**
+**18. What are the limits of the project?**
 - After logout, an old access token still works until it expires, 15 minutes at most.
 - Rate limits are kept in memory, so they start again when the server restarts.
 - Crew records payments but does not move real money.
@@ -93,11 +105,13 @@ upload, GitHub also runs all tests and starts these containers by itself.
   block.
 - The Docker version is made for one computer. A public website would also need HTTPS and a server.
 
-**17. Did you build this alone? Did you use AI?**
+**19. Did you build this alone? Did you use AI?**
 Answer this one honestly, following your college's rules: Claude Code helped to plan, write and test the code. Then
 show what you understand. Good practice: explain one request from the button to the database, without notes.
 
 ## Practise these three on the screen
+
+The complete demo is in [demo-walkthrough.md](demo-walkthrough.md).
 
 1. Log in as a member and open an event. Edit and Delete are not there.
 2. Open the same community as someone who is not a member. Nothing inside is shown.
