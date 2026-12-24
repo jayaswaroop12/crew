@@ -68,7 +68,6 @@ class RepositoryTest {
         User found = users.findByEmail("asha@example.com").orElseThrow();
 
         assertThat(found.getName()).isEqualTo("Asha");
-        assertThat(found.isEmailVerified()).isFalse();
         assertThat(found.getCreatedAt()).isNotNull();
         assertThat(users.existsByEmail("nobody@example.com")).isFalse();
     }

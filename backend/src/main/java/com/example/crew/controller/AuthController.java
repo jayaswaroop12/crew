@@ -6,7 +6,6 @@ import com.example.crew.dto.LoginResponse;
 import com.example.crew.dto.RegisterRequest;
 import com.example.crew.dto.ResetPasswordRequest;
 import com.example.crew.dto.UserResponse;
-import com.example.crew.dto.VerifyEmailRequest;
 import com.example.crew.security.RefreshCookieFactory;
 import com.example.crew.service.AuthService;
 import com.example.crew.service.IssuedTokens;
@@ -39,14 +38,14 @@ public class AuthController {
         this.refreshCookies = refreshCookies;
     }
 
-    @Operation(summary = "Create an account and email a 6-digit code")
+    @Operation(summary = "Create an account")
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED) // 201 means "something new was created"
     public UserResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
     }
 
-    @Operation(summary = "Log in and get an access token (403 if the email is not verified yet)")
+    @Operation(summary = "Log in and get an access token")
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return withCookie(authService.login(request));
@@ -71,21 +70,7 @@ public class AuthController {
                 .build();
     }
 
-    @Operation(summary = "Verify the email address with the code")
-    @PostMapping("/verify-email")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
-        authService.verifyEmail(request);
-    }
-
     /** Always answers 204, so nobody can find out who has an account. */
-    @Operation(summary = "Email a new verification code. Same answer for every address")
-    @PostMapping("/resend-code")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void resendCode(@Valid @RequestBody EmailRequest request) {
-        authService.resendCode(request.email());
-    }
-
     @Operation(summary = "Email a code for a new password. Same answer for every address")
     @PostMapping("/forgot-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)

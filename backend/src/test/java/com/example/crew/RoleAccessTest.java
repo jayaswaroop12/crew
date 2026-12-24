@@ -70,8 +70,6 @@ class RoleAccessTest extends CommunityTestBase {
             POST   | /api/auth/login                            | LOGIN    | 200 | 200 | 200 | 200 | 200
             POST   | /api/auth/refresh                          |          | 401 | 401 | 401 | 401 | 401
             POST   | /api/auth/logout                           |          | 204 | 204 | 204 | 204 | 204
-            POST   | /api/auth/verify-email                     | CODE     | 400 | 400 | 400 | 400 | 400
-            POST   | /api/auth/resend-code                      | EMAIL    | 204 | 204 | 204 | 204 | 204
             POST   | /api/auth/forgot-password                  | EMAIL    | 204 | 204 | 204 | 204 | 204
             POST   | /api/auth/reset-password                   | RESET    | 400 | 400 | 400 | 400 | 400
             GET    | /api/me                                    |          | 200 | 200 | 200 | 200 | 401
@@ -138,9 +136,7 @@ class RoleAccessTest extends CommunityTestBase {
         for (int i = 0; i < names.length; i++) {
             createSampleData(); // fresh data, because the last request may have deleted something
             if ("LOGIN".equals(body)) {
-                User login = new User("Login", "login@example.com", passwordEncoder.encode("password1"));
-                login.verifyEmail();
-                users.save(login);
+                users.save(new User("Login", "login@example.com", passwordEncoder.encode("password1")));
             }
             User caller = new User[] {owner, admin, member, outsider, null}[i];
             int status = send(method, fill(path), fill(json(body)), caller).andReturn().getResponse().getStatus();
@@ -168,7 +164,7 @@ class RoleAccessTest extends CommunityTestBase {
             }
         });
 
-        assertThat(inApp).hasSizeGreaterThanOrEqualTo(51);
+        assertThat(inApp).hasSizeGreaterThanOrEqualTo(49);
         assertThat(inTable).as("Add every new endpoint to TABLE").isEqualTo(inApp);
     }
 
@@ -211,9 +207,9 @@ class RoleAccessTest extends CommunityTestBase {
 
         send("POST", "/api/auth/register", """
                 {"name":"Eve","email":"eve@example.com","password":"password1","confirmPassword":"password1",
-                 "emailVerified":true,"passwordHash":"x","role":"OWNER"}""", null)
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.emailVerified").value(false));
+                 "id":1,"passwordHash":"x","role":"OWNER"}""", null)
+                .andExpect(status().isCreated());
+        assertThat(users.findByEmail("eve@example.com").orElseThrow().getPasswordHash()).startsWith("$2");
     }
 
     /** Turns the short names in the table into real JSON. */
@@ -224,7 +220,6 @@ class RoleAccessTest extends CommunityTestBase {
                     + "\"confirmPassword\":\"password1\"}";
             case "LOGIN" -> "{\"email\":\"login@example.com\",\"password\":\"password1\"}";
             case "EMAIL" -> "{\"email\":\"nobody@example.com\"}";
-            case "CODE" -> "{\"email\":\"nobody@example.com\",\"code\":\"123456\"}";
             case "RESET" -> "{\"email\":\"nobody@example.com\",\"code\":\"123456\",\"password\":\"password1\","
                     + "\"confirmPassword\":\"password1\"}";
             case "NAME" -> "{\"name\":\"Book club\"}";

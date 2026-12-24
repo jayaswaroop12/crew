@@ -35,7 +35,6 @@ const NotificationsPage = lazy(() => import('@/pages/notifications-page').then((
 const PollFormPage = lazy(() => import('@/pages/poll-form-page').then((file) => ({ default: file.PollFormPage })))
 const PollPage = lazy(() => import('@/pages/poll-page').then((file) => ({ default: file.PollPage })))
 const PollsPage = lazy(() => import('@/pages/polls-page').then((file) => ({ default: file.PollsPage })))
-const VerifyEmailPage = lazy(() => import('@/pages/verify-email-page').then((file) => ({ default: file.VerifyEmailPage })))
 const NotFoundPage = lazy(() => import('@/pages/not-found-page').then((file) => ({ default: file.NotFoundPage })))
 
 /** Tries once more after a connection or server problem. Asking again does not help with a 403 or 404. */
@@ -66,7 +65,6 @@ function App() {
                   <Route path="/" element={<HomePage />} />
                   <Route element={<AuthStage />}>
                     <Route path="/auth" element={<AuthPage />} />
-                    <Route path="/verify-email" element={<VerifyEmailPage />} />
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                   </Route>
                 </Route>

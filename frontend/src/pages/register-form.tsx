@@ -9,7 +9,7 @@ import { useAuthFlow } from '@/lib/auth-flow'
 import { registerSchema } from '@/lib/auth-schemas'
 import { showApiError } from '@/lib/form-errors'
 
-/** After registering, the visitor goes on to the code screen. */
+/** After registering, the Login tab opens with a green message. */
 export function RegisterForm() {
   const { from } = useAuthFlow()
   const navigate = useNavigate()
@@ -23,7 +23,8 @@ export function RegisterForm() {
     try {
       await authApi.register(input)
       // replace: "Back" should not return to a form that was already sent
-      void navigate('/verify-email', { replace: true, state: { from, email: input.email, registered: true } })
+      const state = { from, email: input.email, notice: 'Registration successful. Please log in to continue.' }
+      void navigate('/auth?tab=login', { replace: true, state })
     } catch (error) {
       showApiError(error, form)
     }

@@ -5,9 +5,9 @@ import { ApiError } from '@/lib/api'
 
 const PAUSE_SECONDS = 60 // the backend sends at most one code per minute
 
-/** "Send a new code" with a countdown. justSent: a code was sent a moment ago, so start with the countdown. */
-export function ResendCode({ send, justSent }: { send: () => Promise<void>; justSent: boolean }) {
-  const [secondsLeft, setSecondsLeft] = useState(justSent ? PAUSE_SECONDS : 0)
+/** "Send a new code" with a countdown. It starts at once, because the first code was sent a moment ago. */
+export function ResendCode({ send }: { send: () => Promise<void> }) {
+  const [secondsLeft, setSecondsLeft] = useState(PAUSE_SECONDS)
   const [sending, setSending] = useState(false)
   const [result, setResult] = useState<{ kind: 'info' | 'error'; text: string } | null>(null)
   const waiting = secondsLeft > 0
@@ -23,7 +23,7 @@ export function ResendCode({ send, justSent }: { send: () => Promise<void>; just
     try {
       await send()
       // The backend never says whether an account exists, so this text does not either.
-      setResult({ kind: 'info', text: 'If your account needs a code, a new one is on its way. Only the newest code works.' })
+      setResult({ kind: 'info', text: 'If this email has an account, a new code is on its way. Only the newest code works.' })
       setSecondsLeft(PAUSE_SECONDS)
     } catch (error) {
       setResult({ kind: 'error', text: error instanceof ApiError ? error.message : 'Something went wrong. Please try again.' })

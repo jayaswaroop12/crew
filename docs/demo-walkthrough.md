@@ -50,12 +50,12 @@ The password of the demo people is `DEMO_PASSWORD` in your `.env` file. Look it 
 **Say:** "Friends plan in many places: a chat, a poll tool, a notebook for money. Crew puts communities, events, polls and
 bills in one place. The security was planned from the first day."
 
-### 2. Register (1.5 minutes, window B)
+### 2. Register (1 minute, window B)
 
 **Do:** press **Join Crew**. Register as "Demo Guest" with an email you have not used yet, for example
-`guest1@example.com`. Copy the 6-digit code from the backend terminal, press **Verify email** and log in.
-**Say:** "Nobody can log in before proving their email. The code works once, for 15 minutes. The password is stored only
-as a BCrypt hash. For the demo, the code is printed here and not sent by email."
+`guest1@example.com`. The Log in form opens with a green message. Type the password again and log in.
+**Say:** "The password is stored only as a BCrypt hash, so nobody can read it, not even me. After logging in, the browser
+gets a token that lasts 15 minutes. It stays in the memory of the page and never appears in the address."
 
 ### 3. Join with a link (1 minute, A then B)
 
@@ -100,7 +100,7 @@ moves real money."
 ### 8. Quality (30 seconds)
 
 **Do:** show the green check marks on GitHub.
-**Say:** "401 automated tests pass. One of them calls all 51 endpoints in every role. The backend has 98% line coverage, and
+**Say:** "401 automated tests pass. One of them calls all 49 endpoints in every role. The backend has 98% line coverage, and
 the OWASP ZAP scan found no high-risk problem. Docker starts the whole project with one command."
 
 **Last sentence:** "Crew is a real working website. To put it on the internet, it still needs a server and HTTPS."
@@ -115,7 +115,6 @@ email, for example `guest2@example.com`.
 | Problem | What to do |
 |---|---|
 | "Something went wrong" on every page | The backend stopped. Start it again, wait 20 seconds and reload |
-| No code in the terminal | Press **Send a new code** after 60 seconds. The newest code counts |
 | "Too many attempts" or "Too many wrong passwords" | Restart the backend. The counters are only in memory |
 | "This email is already registered" | Use another email, such as `guest3@example.com` |
 | The Polls page has no open polls | Run `refresh-demo.ps1` again |

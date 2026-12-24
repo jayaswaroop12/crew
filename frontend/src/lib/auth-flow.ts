@@ -7,7 +7,6 @@ import { useLocation } from 'react-router'
 export type AuthFlowState = {
   from?: string // the page to open after logging in
   email?: string
-  registered?: boolean // the account was created a moment ago
   notice?: string // a green message for the Login tab
 }
 

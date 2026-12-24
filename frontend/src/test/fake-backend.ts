@@ -23,4 +23,4 @@ export function fakeBackend(handlers: Record<string, Handler>) {
   return { calls, count: (key: string) => calls.filter((call) => call.key === key).length }
 }
 
-export const asha = { id: 1, name: 'Asha Rao', email: 'asha@example.com', emailVerified: false, createdAt: '2026-12-22T00:00:00Z' }
+export const asha = { id: 1, name: 'Asha Rao', email: 'asha@example.com', createdAt: '2026-12-22T00:00:00Z' }

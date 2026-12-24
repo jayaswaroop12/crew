@@ -72,7 +72,7 @@ Windows 64-bit. Use PowerShell commands and Windows paths. Prefer winget.
 
 ## Features (must-have)
 - AUTH FLOW: new users register first. Entry page has Register and Login, Register shown first. After
-  registering show "Registration successful", then go to Login (or email verification once it exists). Login has
+  registering show "Registration successful", then go to Login. Login has
   "New user? Register here"; Register has "Already registered? Log in". Logged-in users opening either page are
   redirected to the dashboard.
 - Register (name, email, password min 8 characters, confirm password), login, JWT access and refresh tokens,
@@ -86,7 +86,7 @@ Windows 64-bit. Use PowerShell commands and Windows paths. Prefer winget.
   NOT_GOING (one per user per event). Activity feed of recent community actions.
 - POLLS: single or multiple choice, anonymous or named, deadline, live results.
 - EXPENSES: equal, exact and percentage splits, balances per member, settle-up with debt simplification.
-- Email verification code (Gmail SMTP with App Password; console print mode for development), password reset,
+- Password reset with a code by email (Gmail SMTP with App Password; console print mode for development),
   in-app notifications.
 - OWASP ZAP scan with no high-risk findings.
 - All role rules enforced on the backend (403) AND reflected in the frontend (hide/disable, protected routes).
@@ -95,7 +95,7 @@ Windows 64-bit. Use PowerShell commands and Windows paths. Prefer winget.
 **NOT now:** Redis, Prometheus/Grafana, deals feed.
 
 ## Database tables (Flyway; add later tables when reached)
-- users (id, name, email unique, password_hash, email_verified, created_at)
+- users (id, name, email unique, password_hash, created_at)
 - refresh_tokens (id, user_id, token_hash, expires_at, revoked)
 - communities (id, name, description, invite_code unique, created_by, created_at)
 - community_members (id, community_id, user_id, role OWNER/ADMIN/MEMBER, joined_at, unique community_id+user_id)
@@ -103,7 +103,7 @@ Windows 64-bit. Use PowerShell commands and Windows paths. Prefer winget.
 - rsvps (id, event_id, user_id, status, updated_at, unique event_id+user_id)
 - activity_log (id, community_id, user_id, action, created_at)
 - Later: polls, poll_options, poll_votes, expenses, expense_splits, settlements, notifications,
-  email_verification_tokens, password_reset_tokens, audit_log (security events, kept for 90 days)
+  password_reset_tokens, audit_log (security events, kept for 90 days)
 
 ## UI design (APPROVED)
 The design is called "Spin". The user approved it on 23 Dec 2026; it replaces "Sunset Citrus". The full description is in
@@ -116,7 +116,7 @@ The colours are Tailwind theme tokens in `frontend/src/index.css`. `frontend/src
 
 | Theme | Pages | Background | Ring (darker) | Accent |
 |---|---|---|---|---|
-| Sage | Home, dashboard, events, register, login, email code, password reset | `#5A6F60` | `#46584C` | `#D794BC` |
+| Sage | Home, dashboard, events, register, login, password reset | `#5A6F60` | `#46584C` | `#D794BC` |
 | Blue | Polls | `#56737F` | `#435C67` | `#F47A52` |
 | Olive | Expenses, balances, settle up | `#69754F` | `#535D3E` | `#F2AC45` |
 | Rose | Communities, members, roles, invites, notifications | `#9A5260` | `#7D404D` | `#8BE08F` |
@@ -252,9 +252,7 @@ is zero. The Owner and Admins can still remove someone; that person's balance st
 settled. Only the person who receives the money can mark a payment as received or undo it. If the receiver has left, the
 Owner or an Admin does it. A payment can never be more than the debt.
 
-15. **Verify email (`/verify-email`)**: opens after registering, in the same split layout as Login. Text "Registration
-    successful. We sent a 6-digit code to your email.", a Code field and a "Verify email" button. "Send a new code" works
-    again after 60 seconds. After success, Login opens with a green "Email verified. Please log in to continue."
+15. (Removed. On 24 Dec 2026 the user decided against email verification: new users log in right after registering.)
 16. **Forgot password (`/forgot-password`)**: opened by a "Forgot password?" link on the Login tab, same split layout.
     Step 1: Email. Step 2: Code, New password, Confirm password. After success, Login opens with a green "Password
     changed. Please log in."
@@ -262,8 +260,7 @@ Owner or an Admin does it. A payment can never be more than the debt.
     "Show more" after 20. Unread ones have the accent background and the word "New". Clicking one opens its page and
     marks it as read. The bell in the top bar shows the unread count ("9+" above 9) and refreshes every 30 seconds.
 
-Email code rules: nobody can log in before verifying their email; they are sent to the code screen, but only if the
-password is correct. Codes have 6 digits, work once, last 15 minutes and stop after 5 wrong tries; only a hash is stored.
+Password code rules: codes have 6 digits, work once, last 15 minutes and stop after 5 wrong tries; only a hash is stored.
 "Forgot password" and "Send a new code" always give the same answer, whether the account exists or not. A password reset
 logs out all devices (they cannot renew their login). `MAIL_MODE=console` prints codes in the backend terminal;
 `MAIL_MODE=smtp` sends them through Gmail.
@@ -304,7 +301,7 @@ All screens are described. For a new screen, write a description and get it appr
 **Week 4**
 - Days 22-23 (12-13 Jan): polls (backend and frontend).
 - Days 24-26 (14-16 Jan): expenses, balances, settle-up (backend and frontend).
-- Day 27 (17 Jan): email verification, password reset, in-app notifications.
+- Day 27 (17 Jan): email verification (removed again on 24 Dec), password reset, in-app notifications.
 - Day 28 (18 Jan): catch-up, or a stretch item if approved.
 
 **Week 5**

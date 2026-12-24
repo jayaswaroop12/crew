@@ -48,5 +48,4 @@ export const loginSchema = z.object({
 })
 
 export const emailSchema = z.object({ email })
-export const codeSchema = z.object({ code })
 export const resetPasswordSchema = z.object({ code, ...newPassword }).refine(samePasswords, mismatch)

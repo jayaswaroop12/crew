@@ -8,7 +8,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import com.example.crew.service.CodeCreatedEvent;
-import com.example.crew.service.CodePurpose;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -58,13 +57,13 @@ class EmailSenderTest {
         doThrow(new MailSendException("no connection")).when(broken).send(any(), any(), any());
 
         assertThatCode(() -> new CodeEmailListener(broken)
-                .send(new CodeCreatedEvent("asha@example.com", CodePurpose.VERIFY_EMAIL, "123456")))
+                .send(new CodeCreatedEvent("asha@example.com", "123456")))
                 .doesNotThrowAnyException();
     }
 
     @Test
     void logFilesNeverShowTheCode() {
-        assertThat(new CodeCreatedEvent("asha@example.com", CodePurpose.RESET_PASSWORD, "123456").toString())
+        assertThat(new CodeCreatedEvent("asha@example.com", "123456").toString())
                 .doesNotContain("123456");
     }
 }

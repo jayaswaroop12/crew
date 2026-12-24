@@ -108,7 +108,6 @@ async function createData() {
     const { id } = await call('POST', '/api/auth/register', { name, email, password, confirmPassword: password })
     people[name] = { id, email, password }
   }
-  sql('UPDATE users SET email_verified = true')
   for (const person of Object.values(people)) person.token = (await call('POST', '/api/auth/login', person)).accessToken
 
   const { owner, member, target, spare } = people
@@ -150,7 +149,7 @@ function describeApi(original, { people, sets, bodies }) {
     SettlementRequest: { fromUserId: people.member.id, toUserId: people.owner.id, amount: 1 },
     ChangeRoleRequest: { role: 'MEMBER' }, EmailRequest: { email }, LoginRequest: { email, password },
     RegisterRequest: { name: 'New', email: 'new@example.com', password, confirmPassword: password },
-    VerifyEmailRequest: { email, code }, ResetPasswordRequest: { email, code, password, confirmPassword: password },
+    ResetPasswordRequest: { email, code, password, confirmPassword: password },
   }
   const paths = {}
   for (const [path, methods] of Object.entries(original.paths)) {

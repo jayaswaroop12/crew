@@ -17,8 +17,6 @@ fails if an answer is different or if an endpoint is missing from its table.
 | `POST /api/auth/login` | Yes | Yes | Yes | Yes | Yes |
 | `POST /api/auth/refresh` (needs a valid refresh cookie) | Yes | Yes | Yes | Yes | Yes |
 | `POST /api/auth/logout` | Yes | Yes | Yes | Yes | Yes |
-| `POST /api/auth/verify-email` (needs the code from the email) | Yes | Yes | Yes | Yes | Yes |
-| `POST /api/auth/resend-code` | Yes | Yes | Yes | Yes | Yes |
 | `POST /api/auth/forgot-password` | Yes | Yes | Yes | Yes | Yes |
 | `POST /api/auth/reset-password` (needs the code from the email) | Yes | Yes | Yes | Yes | Yes |
 | `GET /api/me` | Yes | Yes | Yes | Yes | Login |
@@ -95,10 +93,10 @@ If the receiver has left the community, the owner or an admin confirms and undoe
 
 ## Rules that go beyond the table
 
-- Nobody can log in before their email is verified (`403`), and only a correct password reveals that.
+- New users can log in right after registering. Crew does not check whether the email address is really theirs.
 - A code from an email works once, for 15 minutes, and stops after 5 wrong tries. One account gets at most one code
   per minute and 5 per hour.
-- "Forgot password" and "Send a new code" give the same answer for every address.
+- "Forgot password" gives the same answer for every address.
 - A new password ends the login on every device. An access token that is already in use lasts up to 15 minutes more.
 - Whoever leaves or is removed loses the notifications of that community.
 - The owner cannot leave, be removed or be demoted, so a community always has an owner.

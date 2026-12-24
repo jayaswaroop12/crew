@@ -98,7 +98,7 @@ function NewPasswordStep({ email, from }: { email: string; from?: string }) {
           {isSubmitting ? 'Saving...' : 'Change password'}
         </Button>
       </form>
-      <ResendCode send={() => authApi.forgotPassword(email)} justSent />
+      <ResendCode send={() => authApi.forgotPassword(email)} />
     </>
   )
 }

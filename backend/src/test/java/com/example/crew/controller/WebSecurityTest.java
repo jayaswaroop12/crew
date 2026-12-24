@@ -77,8 +77,8 @@ class WebSecurityTest {
 
     @Test
     void limitsEveryOtherLoginEndpointSeparately() throws Exception {
-        for (String path : new String[] {"/api/auth/register", "/api/auth/refresh", "/api/auth/verify-email",
-                "/api/auth/resend-code", "/api/auth/forgot-password", "/api/auth/reset-password"}) {
+        for (String path : new String[] {"/api/auth/register", "/api/auth/refresh", "/api/auth/forgot-password",
+                "/api/auth/reset-password"}) {
             String address = "10.0.1." + path.length(); // all these paths have a different length
             for (int i = 0; i < 2; i++) {
                 login(path, address);

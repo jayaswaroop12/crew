@@ -1,12 +1,11 @@
 # ER Diagram
 
-The 17 PostgreSQL tables after Day 30 (Flyway migrations V1 to V7). All ids are `BIGINT` numbers created by
+The 16 PostgreSQL tables (Flyway migrations V1 to V8). All ids are `BIGINT` numbers created by
 PostgreSQL. All times are stored with a time zone.
 
 ```mermaid
 erDiagram
     users ||--o{ refresh_tokens : "has"
-    users ||--o{ email_verification_tokens : "receives"
     users ||--o{ password_reset_tokens : "receives"
     users ||--o{ notifications : "is told"
     communities ||--o{ notifications : "is about"
@@ -36,7 +35,6 @@ erDiagram
         varchar name
         varchar email UK "small letters only"
         varchar password_hash "BCrypt"
-        boolean email_verified
         timestamptz created_at
     }
     refresh_tokens {
@@ -45,14 +43,6 @@ erDiagram
         varchar token_hash UK
         timestamptz expires_at
         boolean revoked
-    }
-    email_verification_tokens {
-        bigint id PK
-        bigint user_id FK
-        varchar code_hash "never the code itself"
-        integer wrong_tries "5 at most"
-        timestamptz expires_at
-        timestamptz created_at
     }
     password_reset_tokens {
         bigint id PK

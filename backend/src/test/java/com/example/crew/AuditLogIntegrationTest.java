@@ -46,7 +46,6 @@ class AuditLogIntegrationTest extends CommunityTestBase {
         emails.clear();
         // A new email for every test, because the limiter remembers the old ones
         asha = new User("Asha", "asha" + nextEmail++ + "@example.com", passwordEncoder.encode(PASSWORD));
-        asha.verifyEmail();
         users.save(asha);
     }
 
@@ -66,16 +65,6 @@ class AuditLogIntegrationTest extends CommunityTestBase {
                         tuple(AuditEvent.LOGIN_FAILED, null, "unknown email", "10.0.0.1"),
                         tuple(AuditEvent.LOGIN, asha.getId(), null, "10.0.0.2"),
                         tuple(AuditEvent.LOGOUT, asha.getId(), null, "127.0.0.1"));
-    }
-
-    @Test
-    void recordsALoginBeforeTheEmailIsVerified() throws Exception {
-        String email = "ravi" + nextEmail++ + "@example.com";
-        User ravi = users.save(new User("Ravi", email, passwordEncoder.encode(PASSWORD)));
-
-        login(ravi.getEmail(), PASSWORD, "10.0.0.1").andExpect(status().isForbidden());
-
-        assertOnly(AuditEvent.LOGIN_FAILED, ravi, "email not verified");
     }
 
     @Test

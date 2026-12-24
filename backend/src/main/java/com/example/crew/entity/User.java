@@ -29,9 +29,6 @@ public class User {
     @Column(nullable = false, length = 100)
     private String passwordHash;
 
-    @Column(nullable = false)
-    private boolean emailVerified;
-
     @CreationTimestamp // filled in automatically when the row is first saved
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -44,11 +41,6 @@ public class User {
         this.name = name;
         this.email = email.toLowerCase(Locale.ROOT); // the table accepts small letters only
         this.passwordHash = passwordHash;
-    }
-
-    /** Called after the user typed the code from the email. */
-    public void verifyEmail() {
-        this.emailVerified = true;
     }
 
     public void changePassword(String newPasswordHash) {
@@ -69,10 +61,6 @@ public class User {
 
     public String getPasswordHash() {
         return passwordHash;
-    }
-
-    public boolean isEmailVerified() {
-        return emailVerified;
     }
 
     public Instant getCreatedAt() {

@@ -58,9 +58,7 @@ class RefreshTokenIntegrationTest {
 
     @BeforeEach
     void createUser() {
-        asha = new User("Asha", "asha@example.com", passwordEncoder.encode("password1"));
-        asha.verifyEmail();
-        users.save(asha);
+        asha = users.save(new User("Asha", "asha@example.com", passwordEncoder.encode("password1")));
     }
 
     @AfterEach

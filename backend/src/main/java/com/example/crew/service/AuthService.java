@@ -5,11 +5,9 @@ import com.example.crew.dto.LoginRequest;
 import com.example.crew.dto.RegisterRequest;
 import com.example.crew.dto.ResetPasswordRequest;
 import com.example.crew.dto.UserResponse;
-import com.example.crew.dto.VerifyEmailRequest;
 import com.example.crew.entity.AuditEvent;
 import com.example.crew.entity.User;
 import com.example.crew.exception.EmailAlreadyUsedException;
-import com.example.crew.exception.ForbiddenException;
 import com.example.crew.exception.InvalidCredentialsException;
 import com.example.crew.exception.InvalidFieldException;
 import com.example.crew.exception.TooManyAttemptsException;
@@ -52,7 +50,7 @@ public class AuthService {
         this.dummyHash = passwordEncoder.encode("not-a-real-password");
     }
 
-    /** Creates a new account and emails a code. Only the BCrypt hash of the password is saved. */
+    /** Creates a new account. Only the BCrypt hash of the password is saved. */
     @Transactional
     public UserResponse register(RegisterRequest request) {
         checkNewPassword(request.password(), request.confirmPassword());
@@ -67,7 +65,6 @@ public class AuthService {
             // Two people registered the same email at the same moment. The database stopped the second one.
             throw new EmailAlreadyUsedException();
         }
-        codes.send(user, CodePurpose.VERIFY_EMAIL);
         return UserResponse.from(user);
     }
 
@@ -86,11 +83,6 @@ public class AuthService {
             throw new InvalidCredentialsException("Invalid email or password");
         }
         wrongPasswords.giveBack(email); // only wrong passwords count
-        // Checked after the password, so a stranger learns nothing about the account
-        if (!user.get().isEmailVerified()) {
-            audit.record(AuditEvent.LOGIN_FAILED, userId, "email not verified");
-            throw new ForbiddenException("Please verify your email first");
-        }
         audit.record(AuditEvent.LOGIN, userId, null);
         return new IssuedTokens(tokenService.createAccessToken(user.get()), refreshTokenService.create(user.get()));
     }
@@ -106,34 +98,20 @@ public class AuthService {
         refreshTokenService.revoke(refreshToken);
     }
 
-    /** Marks the email as verified if the code is right. */
-    // Normally an exception undoes all changes. Here the wrong try must stay counted.
-    @Transactional(noRollbackFor = InvalidFieldException.class)
-    public void verifyEmail(VerifyEmailRequest request) {
-        requireCode(request.email(), CodePurpose.VERIFY_EMAIL, request.code()).verifyEmail();
-    }
-
-    /** Sends a new verification code. Never says whether the account exists. */
-    @Transactional
-    public void resendCode(String email) {
-        users.findAndLock(normalize(email)).filter(user -> !user.isEmailVerified())
-                .ifPresent(user -> codes.send(user, CodePurpose.VERIFY_EMAIL));
-    }
-
     /** Sends a code for choosing a new password. Never says whether the account exists. */
     @Transactional
     public void forgotPassword(String email) {
-        users.findAndLock(normalize(email)).ifPresent(user -> codes.send(user, CodePurpose.RESET_PASSWORD));
+        users.findAndLock(normalize(email)).ifPresent(codes::send);
     }
 
     /** Saves a new password if the code is right, and logs out all devices. */
+    // Normally an exception undoes all changes. Here the wrong try must stay counted.
     @Transactional(noRollbackFor = InvalidFieldException.class)
     public void resetPassword(ResetPasswordRequest request) {
         // Checked before the code, so a typo does not use the code up
         checkNewPassword(request.password(), request.confirmPassword());
-        User user = requireCode(request.email(), CodePurpose.RESET_PASSWORD, request.code());
+        User user = requireCode(request.email(), request.code());
         user.changePassword(passwordEncoder.encode(request.password()));
-        user.verifyEmail(); // the code came by email, so the address is proven too
         refreshTokenService.deleteAll(user);
         wrongPasswords.reset(user.getEmail()); // a way out for someone who was blocked by a stranger's tries
         audit.record(AuditEvent.PASSWORD_RESET, user.getId(), null);
@@ -152,10 +130,10 @@ public class AuthService {
     }
 
     /** Gives the same error for a wrong code, an old code and an unknown email. */
-    private User requireCode(String email, CodePurpose purpose, String code) {
+    private User requireCode(String email, String code) {
         Optional<User> user = users.findAndLock(normalize(email));
-        if (user.isEmpty() || !codes.use(user.get(), purpose, code)) {
-            audit.record(AuditEvent.WRONG_EMAIL_CODE, user.map(User::getId).orElse(null), purpose.name());
+        if (user.isEmpty() || !codes.use(user.get(), code)) {
+            audit.record(AuditEvent.WRONG_EMAIL_CODE, user.map(User::getId).orElse(null), "password reset");
             throw new InvalidFieldException("code",
                     "This code is wrong or has expired. Check it or ask for a new one.");
         }

@@ -36,7 +36,7 @@ Authentication and Role-Based Access Control*.
 | Events, answers (Going, Maybe, Can't go) and an activity feed | Done |
 | Polls: one or several choices, named or anonymous, live results | Done |
 | Expenses: split equally, by exact amounts or by percentages, balances, settle up with few payments | Done |
-| Email verification and password reset with 6-digit codes | Done |
+| Password reset with a 6-digit code by email | Done |
 | Notifications with an unread count | Done |
 
 ## Technology
@@ -61,7 +61,7 @@ The first start takes some minutes. Then Crew runs at http://localhost:3000, wit
 | Command | What it does |
 |---|---|
 | `.\run-docker.ps1` | Builds and starts the database, the backend and the website. Creates `.env` with random secrets if it is missing |
-| `.\run-docker.ps1 logs backend` | Shows the messages of the backend, and the 6-digit codes for new accounts |
+| `.\run-docker.ps1 logs backend` | Shows the messages of the backend, and the 6-digit codes for a new password |
 | `.\run-docker.ps1 down` | Stops everything. The data stays |
 | `.\run-docker.ps1 down --volumes` | Stops everything and **deletes the data** of the Docker version |
 
@@ -106,7 +106,7 @@ npm --prefix frontend run dev
 | http://localhost:8081/swagger-ui | All API endpoints, ready to try |
 | http://localhost:8081/api/health | Shows whether the server and the database work |
 
-New accounts need a 6-digit code. By default no email is sent: the code is printed in the backend terminal.
+"Forgot password" needs a 6-digit code. By default no email is sent: the code is printed in the backend terminal.
 
 To watch the database change while you use the website, run `scripts\watch-data.ps1`. It only reads.
 
@@ -148,12 +148,12 @@ GitHub runs all tests by itself after every upload, and also starts the whole pr
 
 ## API
 
-51 endpoints, all under `/api`. The [access matrix](docs/access-matrix.md) shows who may use each one. While the backend
+49 endpoints, all under `/api`. The [access matrix](docs/access-matrix.md) shows who may use each one. While the backend
 runs, http://localhost:8081/swagger-ui describes them all with examples.
 
 | Area | Endpoints |
 |---|---|
-| Account | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/verify-email`, `/auth/resend-code`, `/auth/forgot-password`, `/auth/reset-password` |
+| Account | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password` |
 | Me | `GET /me`, `/me/events`, `/me/polls`, `/me/balances`, `/me/notifications`, `/me/notifications/unread-count`; `PUT /me/notifications/{id}/read`, `/me/notifications/read-all` |
 | Communities | `GET`, `POST /communities`; `GET`, `DELETE /communities/{id}`; `POST /communities/{id}/invite-code`; `GET /invites/{code}`; `POST /invites/{code}/join` |
 | Members | `GET /communities/{id}/members`; `PATCH`, `DELETE /communities/{id}/members/{memberId}`; `DELETE /communities/{id}/members/me` |
@@ -180,13 +180,13 @@ Every error has the same form: `timestamp`, `status`, `error`, `message`, `path`
 - The access token lasts 15 minutes and stays in the browser's memory. The refresh token lasts 7 days, works once
   and is kept in a cookie that JavaScript cannot read.
 - The server checks the login and the role on every request. Hiding a button is only for convenience.
-- Login, registration, token renewal and all email codes have rate limits. After 10 wrong passwords, one account must
+- Login, registration, token renewal and password codes have rate limits. After 10 wrong passwords, one account must
   wait, no matter where the tries come from. All other requests are limited too: 300 per minute and user.
 - Requests above 100 KB, texts with harmful invisible characters and impossible dates are refused.
 - Security events (failed logins, refused access, role changes and more) are written to an audit log for 90 days.
 - The finished website tells the browser to run only our own scripts (Content Security Policy).
 - The website and the API are scanned with OWASP ZAP ([results](docs/security/README.md)).
-- Nobody can log in before proving their email address. Only a keyed hash (HMAC) of each code is stored.
+- A code for a new password works once, for 15 minutes. Only a keyed hash (HMAC) of it is stored.
 - Only the person who receives money can confirm a payment. The server calculates every share, without losing a paisa.
 - In Docker, the programs run without administrator rights and cannot change their own files. Only nginx can be reached
   from outside, and only from the same computer.

@@ -55,7 +55,6 @@ class AuthIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.email").value("asha@example.com"))
-                .andExpect(jsonPath("$.emailVerified").value(false))
                 .andExpect(content().string(not(containsString("assword"))));
 
         User saved = users.findByEmail("asha@example.com").orElseThrow();
@@ -103,7 +102,6 @@ class AuthIntegrationTest {
     @Test
     void logsInAndReadsOwnDetails() throws Exception {
         register("Asha", "asha@example.com", PASSWORD, PASSWORD);
-        users.findByEmail("asha@example.com").orElseThrow().verifyEmail(); // EmailCodeIntegrationTest uses real codes
 
         String reply = login("ASHA@example.com", PASSWORD)
                 .andExpect(status().isOk())

@@ -39,7 +39,7 @@ the token, so a demoted admin loses the rights immediately. (`CommunityAccessSer
 Only as a BCrypt hash, which cannot be turned back into the password. BCrypt is slow on purpose and adds a random
 salt, so guessing is expensive and equal passwords have different hashes.
 
-**8. Someone tries thousands of passwords or email codes. What happens?**
+**8. Someone tries thousands of passwords or reset codes. What happens?**
 After 10 logins per minute from one address, the server answers `429` (too many requests). After 10 wrong passwords
 in 15 minutes, one account must wait, even if the tries come from many addresses. An email code stops working after 5
 wrong tries or 15 minutes. A wrong email and a wrong password give the same message, so an attacker cannot find out who
@@ -88,7 +88,7 @@ people who asked their computer for less movement, nothing slides. (`slide.ts`)
 ## Quality and honesty
 
 **16. How do you know that it works?**
-There are 401 automated tests: 228 for the backend and 173 for the website. One test calls all 51 endpoints as owner,
+There are 401 automated tests: 228 for the backend and 173 for the website. One test calls all 49 endpoints as owner,
 admin, member, outsider and visitor. It also fails if someone adds an endpoint and forgets to test it. The tests cover
 99% of the service code. That shows the code was run, not that it has no mistakes.
 

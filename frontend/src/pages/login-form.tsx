@@ -1,21 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { useAuth } from '@/auth/auth-context'
 import { FormField } from '@/components/form-field'
 import { FormMessage } from '@/components/form-message'
 import { Button } from '@/components/ui/button'
-import { ApiError, type LoginInput } from '@/lib/api'
+import type { LoginInput } from '@/lib/api'
 import { useAuthFlow } from '@/lib/auth-flow'
 import { loginSchema } from '@/lib/auth-schemas'
 import { showApiError } from '@/lib/form-errors'
 
-/** The notice, such as "Email verified", gives way to an error if the login fails. */
+/** The notice, such as "Password changed", gives way to an error if the login fails. */
 export function LoginForm({ defaultEmail, notice }: { defaultEmail: string; notice: ReactNode }) {
   const { login } = useAuth()
   const { from } = useAuthFlow()
-  const navigate = useNavigate()
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: defaultEmail, password: '' },
@@ -27,11 +26,6 @@ export function LoginForm({ defaultEmail, notice }: { defaultEmail: string; noti
     try {
       await login(input)
     } catch (error) {
-      // The password was right, but the email is not verified yet.
-      if (error instanceof ApiError && error.status === 403) {
-        void navigate('/verify-email', { state: { from, email: input.email } })
-        return
-      }
       showApiError(error, form)
     }
   })

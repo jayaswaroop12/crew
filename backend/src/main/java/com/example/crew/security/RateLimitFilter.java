@@ -39,9 +39,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 limit("login", properties.loginPerMinute(), Duration.ofMinutes(1)),
                 limit("register", properties.registerPerHour(), Duration.ofHours(1)),
                 limit("refresh", properties.refreshPerMinute(), Duration.ofMinutes(1)),
-                limit("verify-email", properties.checkCodePerMinute(), Duration.ofMinutes(1)),
                 limit("reset-password", properties.checkCodePerMinute(), Duration.ofMinutes(1)),
-                limit("resend-code", properties.sendCodePerHour(), Duration.ofHours(1)),
                 limit("forgot-password", properties.sendCodePerHour(), Duration.ofHours(1)));
     }
 
