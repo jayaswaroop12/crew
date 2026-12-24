@@ -7,7 +7,8 @@ separate copy of Crew with its own temporary database, so the real data is never
 node scripts/security-scan.mjs
 ```
 
-It needs Docker Desktop with the image `ghcr.io/zaproxy/zaproxy:bare`, and takes 10 to 20 minutes.
+It needs Docker Desktop with the image `ghcr.io/zaproxy/zaproxy:bare`, and takes 10 to 20 minutes. First stop `npm run preview`
+if it is running, because Vite allows only one preview of a project at a time.
 
 ## Result of 23 December 2026 (ZAP 2.17.1)
 
@@ -20,6 +21,7 @@ It needs Docker Desktop with the image `ghcr.io/zaproxy/zaproxy:bare`, and takes
 | API as the owner | 0 | 1 | 1 | [zap-owner.html](zap-owner.html) |
 
 The script scans every part except the Docker version, which we scanned by hand in the same way.
+The two website parts were scanned again on 24 December 2026, after the new "Spin" design, with the same result.
 ZAP and our setup sent 204,572 requests to the copy of the backend. None of them caused a server error (`5xx`).
 
 ## What the first scan led to
