@@ -176,7 +176,7 @@ Every error has the same form: `timestamp`, `status`, `error`, `message`, `path`
 
 ## Security in short
 
-- Passwords are stored only as BCrypt hashes.
+- Passwords are stored only as BCrypt hashes. New ones that are easy to guess are refused.
 - The access token lasts 15 minutes and stays in the browser's memory. The refresh token lasts 7 days, works once
   and is kept in a cookie that JavaScript cannot read.
 - The server checks the login and the role on every request. Hiding a button is only for convenience.
@@ -185,7 +185,8 @@ Every error has the same form: `timestamp`, `status`, `error`, `message`, `path`
 - Requests above 100 KB, texts with harmful invisible characters and impossible dates are refused.
 - Security events (failed logins, refused access, role changes and more) are written to an audit log for 90 days.
 - The finished website tells the browser to run only our own scripts (Content Security Policy).
-- The website and the API are scanned with OWASP ZAP ([results](docs/security/README.md)).
+- On your computer, the backend answers only to your computer, not to others in the same network.
+- The code was audited, and the website and the API are scanned with OWASP ZAP ([results](docs/security/README.md)).
 - A code for a new password works once, for 15 minutes. Only a keyed hash (HMAC) of it is stored.
 - Only the person who receives money can confirm a payment. The server calculates every share, without losing a paisa.
 - In Docker, the programs run without administrator rights and cannot change their own files. Only nginx can be reached

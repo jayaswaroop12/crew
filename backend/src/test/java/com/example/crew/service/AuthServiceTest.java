@@ -44,7 +44,7 @@ class AuthServiceTest {
         when(users.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
 
         assertThatThrownBy(() -> authService.register(
-                new RegisterRequest("Asha", "asha@example.com", "password1", "password1")))
+                new RegisterRequest("Asha", "asha@example.com", "green-boat-7", "green-boat-7")))
                 .isInstanceOf(EmailAlreadyUsedException.class);
         verifyNoInteractions(codes);
     }
@@ -64,9 +64,9 @@ class AuthServiceTest {
     void stillComparesAHashWhenEmailIsUnknown() {
         when(users.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> authService.login(new LoginRequest("nobody@example.com", "password1")))
+        assertThatThrownBy(() -> authService.login(new LoginRequest("nobody@example.com", "green-boat-7")))
                 .isInstanceOf(InvalidCredentialsException.class);
-        verify(passwordEncoder).matches(eq("password1"), eq("dummy-hash"));
+        verify(passwordEncoder).matches(eq("green-boat-7"), eq("dummy-hash"));
         verifyNoInteractions(tokenService, refreshTokenService);
     }
 }

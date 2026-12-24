@@ -180,7 +180,7 @@ class WebSecurityTest {
 
     private ResultActions login(String path, String address) throws Exception {
         return mockMvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"a@example.com\",\"password\":\"password1\"}")
+                .content("{\"email\":\"a@example.com\",\"password\":\"green-boat-7\"}")
                 .with(request -> {
                     request.setRemoteAddr(address);
                     return request;

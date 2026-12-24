@@ -51,8 +51,8 @@ class EmailCodeIntegrationTest {
     @BeforeEach
     void register() throws Exception {
         emails.clear();
-        send("register", "{\"name\":\"Buy at evil.example\",\"email\":\"Asha@Example.com\",\"password\":\"password1\","
-                + "\"confirmPassword\":\"password1\"}").andExpect(status().isCreated());
+        send("register", "{\"name\":\"Buy at evil.example\",\"email\":\"Asha@Example.com\",\"password\":\"green-boat-7\","
+                + "\"confirmPassword\":\"green-boat-7\"}").andExpect(status().isCreated());
     }
 
     @AfterEach
@@ -62,7 +62,7 @@ class EmailCodeIntegrationTest {
 
     @Test
     void loginWorksRightAfterRegistering() throws Exception {
-        login("password1").andExpect(status().isOk());
+        login("green-boat-7").andExpect(status().isOk());
         assertThat(tokens.count()).isZero(); // registering creates no code
     }
 
@@ -176,7 +176,7 @@ class EmailCodeIntegrationTest {
 
         reset(code).andExpect(status().isNoContent());
 
-        login("password1").andExpect(status().isUnauthorized());
+        login("green-boat-7").andExpect(status().isUnauthorized());
         Cookie newLogin = login("new-password").andExpect(status().isOk()).andReturn().getResponse()
                 .getCookie("refresh_token");
         for (Cookie device : List.of(phone, laptop)) {
@@ -220,7 +220,7 @@ class EmailCodeIntegrationTest {
     }
 
     private Cookie session() throws Exception {
-        return login("password1").andExpect(status().isOk()).andReturn().getResponse().getCookie("refresh_token");
+        return login("green-boat-7").andExpect(status().isOk()).andReturn().getResponse().getCookie("refresh_token");
     }
 
     private void forgot(String email) throws Exception {

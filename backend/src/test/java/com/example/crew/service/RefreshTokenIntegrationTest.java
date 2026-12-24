@@ -58,7 +58,7 @@ class RefreshTokenIntegrationTest {
 
     @BeforeEach
     void createUser() {
-        asha = users.save(new User("Asha", "asha@example.com", passwordEncoder.encode("password1")));
+        asha = users.save(new User("Asha", "asha@example.com", passwordEncoder.encode("green-boat-7")));
     }
 
     @AfterEach
@@ -176,7 +176,7 @@ class RefreshTokenIntegrationTest {
 
     private ResultActions login() throws Exception {
         return mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"asha@example.com\",\"password\":\"password1\"}")).andExpect(status().isOk());
+                .content("{\"email\":\"asha@example.com\",\"password\":\"green-boat-7\"}")).andExpect(status().isOk());
     }
 
     private String newSession() throws Exception {

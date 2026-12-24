@@ -5,7 +5,7 @@ import { formatMoney } from '@/lib/format'
 import { toHundredths } from '@/lib/money'
 
 /** Someone who can share the expense. The value is the typed rupees or percentage. */
-export type Person = { userId: number; name: string; included: boolean; value: string }
+type Person = { userId: number; name: string; included: boolean; value: string }
 export type ExpenseFields = {
   title: string
   amount: string
@@ -16,7 +16,7 @@ export type ExpenseFields = {
 }
 
 /** The members, and also people who left but are still part of this old expense. */
-export function peopleOf(members: Member[], expense?: Expense) {
+function peopleOf(members: Member[], expense?: Expense) {
   const people = new Map(members.map(({ userId, name }) => [userId, name]))
   const old = expense ? [{ userId: expense.paidById, name: expense.paidBy }, ...expense.shares] : []
   for (const { userId, name } of old) {

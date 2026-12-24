@@ -42,7 +42,7 @@ export type EventInput = {
   eventDate: string
   budget: number | null
 }
-export type Voter = { userId: number; name: string }
+type Voter = { userId: number; name: string }
 export type Poll = {
   id: number
   communityId: number
@@ -86,7 +86,7 @@ export type ExpenseInput = {
   shares: { userId: number; value?: number }[] // rupees or a percentage; none for EQUAL
 }
 // A balance above zero means "gets money back", below zero means "owes money".
-export type PersonBalance = { userId: number; name: string; balance: number; left: boolean }
+type PersonBalance = { userId: number; name: string; balance: number; left: boolean }
 export type SuggestedPayment = {
   fromUserId: number
   from: string

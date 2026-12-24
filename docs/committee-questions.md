@@ -37,7 +37,8 @@ the token, so a demoted admin loses the rights immediately. (`CommunityAccessSer
 
 **7. How are passwords stored?**
 Only as a BCrypt hash, which cannot be turned back into the password. BCrypt is slow on purpose and adds a random
-salt, so guessing is expensive and equal passwords have different hashes.
+salt, so guessing is expensive and equal passwords have different hashes. Passwords that attackers try first, such as
+"Password123", are refused. (`PasswordRules.java`)
 
 **8. Someone tries thousands of passwords or reset codes. What happens?**
 After 10 logins per minute from one address, the server answers `429` (too many requests). After 10 wrong passwords
@@ -88,7 +89,7 @@ people who asked their computer for less movement, nothing slides. (`slide.ts`)
 ## Quality and honesty
 
 **16. How do you know that it works?**
-There are 401 automated tests: 228 for the backend and 173 for the website. One test calls all 49 endpoints as owner,
+There are 425 automated tests: 255 for the backend and 170 for the website. One test calls all 49 endpoints as owner,
 admin, member, outsider and visitor. It also fails if someone adds an endpoint and forgets to test it. The tests cover
 99% of the service code. That shows the code was run, not that it has no mistakes.
 

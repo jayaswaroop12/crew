@@ -75,7 +75,7 @@ Windows 64-bit. Use PowerShell commands and Windows paths. Prefer winget.
   registering show "Registration successful", then go to Login. Login has
   "New user? Register here"; Register has "Already registered? Log in". Logged-in users opening either page are
   redirected to the dashboard.
-- Register (name, email, password min 8 characters, confirm password), login, JWT access and refresh tokens,
+- Register (name, email, password min 8 characters and not an easy one like "Password123", confirm password), login, JWT access and refresh tokens,
   logout with revocation, `GET /api/me`.
 - COMMUNITIES ("crews"): create (creator becomes OWNER), invite by link (invite code), join by link, community page.
   - OWNER: everything, delete the community, promote or demote admins.

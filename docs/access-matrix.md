@@ -93,6 +93,8 @@ If the receiver has left the community, the owner or an admin confirms and undoe
 
 ## Rules that go beyond the table
 
+- A new password must have 8 to 72 characters and must not be easy to guess (`PasswordRules`), such as "Password123",
+  only digits, or the own email name.
 - New users can log in right after registering. Crew does not check whether the email address is really theirs.
 - A code from an email works once, for 15 minutes, and stops after 5 wrong tries. One account gets at most one code
   per minute and 5 per hour.

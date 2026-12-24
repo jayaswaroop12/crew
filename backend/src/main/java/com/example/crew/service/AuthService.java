@@ -13,7 +13,6 @@ import com.example.crew.exception.InvalidFieldException;
 import com.example.crew.exception.TooManyAttemptsException;
 import com.example.crew.repository.UserRepository;
 import com.example.crew.security.RateLimiter;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Optional;
@@ -22,11 +21,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Creates accounts, checks logins, and lets people prove their email or choose a new password. */
+/** Creates accounts, checks logins, and lets people choose a new password with a code. */
 @Service
 public class AuthService {
-
-    private static final int BCRYPT_MAX_BYTES = 72;
 
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
@@ -53,7 +50,7 @@ public class AuthService {
     /** Creates a new account. Only the BCrypt hash of the password is saved. */
     @Transactional
     public UserResponse register(RegisterRequest request) {
-        checkNewPassword(request.password(), request.confirmPassword());
+        PasswordRules.check(request.password(), request.confirmPassword(), request.email());
         String email = normalize(request.email());
         if (users.existsByEmail(email)) {
             throw new EmailAlreadyUsedException();
@@ -109,7 +106,7 @@ public class AuthService {
     @Transactional(noRollbackFor = InvalidFieldException.class)
     public void resetPassword(ResetPasswordRequest request) {
         // Checked before the code, so a typo does not use the code up
-        checkNewPassword(request.password(), request.confirmPassword());
+        PasswordRules.check(request.password(), request.confirmPassword(), request.email());
         User user = requireCode(request.email(), request.code());
         user.changePassword(passwordEncoder.encode(request.password()));
         refreshTokenService.deleteAll(user);
@@ -138,16 +135,6 @@ public class AuthService {
                     "This code is wrong or has expired. Check it or ask for a new one.");
         }
         return user.get();
-    }
-
-    private static void checkNewPassword(String password, String confirmPassword) {
-        if (!password.equals(confirmPassword)) {
-            throw new InvalidFieldException("confirmPassword", "Passwords do not match");
-        }
-        // Letters outside English can use more than one byte each
-        if (password.getBytes(StandardCharsets.UTF_8).length > BCRYPT_MAX_BYTES) {
-            throw new InvalidFieldException("password", "Password is too long");
-        }
     }
 
     private static String normalize(String email) {

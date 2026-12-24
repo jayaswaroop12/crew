@@ -136,7 +136,7 @@ class RoleAccessTest extends CommunityTestBase {
         for (int i = 0; i < names.length; i++) {
             createSampleData(); // fresh data, because the last request may have deleted something
             if ("LOGIN".equals(body)) {
-                users.save(new User("Login", "login@example.com", passwordEncoder.encode("password1")));
+                users.save(new User("Login", "login@example.com", passwordEncoder.encode("green-boat-7")));
             }
             User caller = new User[] {owner, admin, member, outsider, null}[i];
             int status = send(method, fill(path), fill(json(body)), caller).andReturn().getResponse().getStatus();
@@ -206,7 +206,7 @@ class RoleAccessTest extends CommunityTestBase {
         assertThat(members.findByUserId(owner.getId())).hasSize(1); // the real owner got nothing new
 
         send("POST", "/api/auth/register", """
-                {"name":"Eve","email":"eve@example.com","password":"password1","confirmPassword":"password1",
+                {"name":"Eve","email":"eve@example.com","password":"green-boat-7","confirmPassword":"green-boat-7",
                  "id":1,"passwordHash":"x","role":"OWNER"}""", null)
                 .andExpect(status().isCreated());
         assertThat(users.findByEmail("eve@example.com").orElseThrow().getPasswordHash()).startsWith("$2");
@@ -216,12 +216,12 @@ class RoleAccessTest extends CommunityTestBase {
     private static String json(String name) {
         return switch (name) {
             case null -> null;
-            case "REGISTER" -> "{\"name\":\"New\",\"email\":\"new@example.com\",\"password\":\"password1\","
-                    + "\"confirmPassword\":\"password1\"}";
-            case "LOGIN" -> "{\"email\":\"login@example.com\",\"password\":\"password1\"}";
+            case "REGISTER" -> "{\"name\":\"New\",\"email\":\"new@example.com\",\"password\":\"green-boat-7\","
+                    + "\"confirmPassword\":\"green-boat-7\"}";
+            case "LOGIN" -> "{\"email\":\"login@example.com\",\"password\":\"green-boat-7\"}";
             case "EMAIL" -> "{\"email\":\"nobody@example.com\"}";
-            case "RESET" -> "{\"email\":\"nobody@example.com\",\"code\":\"123456\",\"password\":\"password1\","
-                    + "\"confirmPassword\":\"password1\"}";
+            case "RESET" -> "{\"email\":\"nobody@example.com\",\"code\":\"123456\",\"password\":\"green-boat-7\","
+                    + "\"confirmPassword\":\"green-boat-7\"}";
             case "NAME" -> "{\"name\":\"Book club\"}";
             case "ROLE" -> "{\"role\":\"ADMIN\"}";
             case "RSVP" -> "{\"status\":\"GOING\"}";

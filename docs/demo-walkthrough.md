@@ -53,7 +53,8 @@ bills in one place. The security was planned from the first day."
 ### 2. Register (1 minute, window B)
 
 **Do:** press **Join Crew**. Register as "Demo Guest" with an email you have not used yet, for example
-`guest1@example.com`. The Log in form opens with a green message. Type the password again and log in.
+`guest1@example.com`, and a password that is not easy to guess, for example `mango-river-42`. The Log in form opens
+with a green message. Type the password again and log in.
 **Say:** "The password is stored only as a BCrypt hash, so nobody can read it, not even me. After logging in, the browser
 gets a token that lasts 15 minutes. It stays in the memory of the page and never appears in the address."
 
@@ -100,7 +101,7 @@ moves real money."
 ### 8. Quality (30 seconds)
 
 **Do:** show the green check marks on GitHub.
-**Say:** "401 automated tests pass. One of them calls all 49 endpoints in every role. The backend has 98% line coverage, and
+**Say:** "425 automated tests pass. One of them calls all 49 endpoints in every role. The backend has 98% line coverage, and
 the OWASP ZAP scan found no high-risk problem. Docker starts the whole project with one command."
 
 **Last sentence:** "Crew is a real working website. To put it on the internet, it still needs a server and HTTPS."
@@ -116,6 +117,7 @@ email, for example `guest2@example.com`.
 |---|---|
 | "Something went wrong" on every page | The backend stopped. Start it again, wait 20 seconds and reload |
 | "Too many attempts" or "Too many wrong passwords" | Restart the backend. The counters are only in memory |
+| "This password is too easy to guess" | Use a few random words, such as `mango-river-42`. `password123` is refused on purpose |
 | "This email is already registered" | Use another email, such as `guest3@example.com` |
 | The Polls page has no open polls | Run `refresh-demo.ps1` again |
 | The 3D figures are slow or missing | Go on. Crew works without them. Close other programs before the next demo |

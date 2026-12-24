@@ -26,3 +26,8 @@ if ($missing) {
     [IO.File]::WriteAllText($envFile, $text)
     Write-Host "Added to .env: $($missing -join ', ')"
 }
+
+# Only you, the administrators and Windows itself may open the file, not the other users of this computer.
+# The two numbers are the names of "Administrators" and "SYSTEM" in every Windows language.
+icacls $envFile /inheritance:r /grant:r "${env:USERDOMAIN}\${env:USERNAME}:(F)" '*S-1-5-32-544:(F)' '*S-1-5-18:(F)' | Out-Null
+if ($LASTEXITCODE -ne 0) { Write-Host 'Could not lock the .env file. Other users of this computer may read it.' -ForegroundColor Yellow }
