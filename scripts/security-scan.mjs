@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const project = join(dirname(fileURLToPath(import.meta.url)), '..')
-const work = join(project, '.scan') // settings, logs and reports of the last scan. Git ignores this folder
+const work = join(project, '.scan', 'zap') // settings, logs and reports of the last scan. Git ignores this folder
 const reports = join(project, 'docs', 'security')
 const zapImage = 'ghcr.io/zaproxy/zaproxy:bare'
 const database = 'crew-scan-db'
@@ -49,7 +49,7 @@ async function call(method, path, body, token) {
 
 async function startCopy() {
   rmSync(work, { recursive: true, force: true }) // what the last scan left behind
-  mkdirSync(work)
+  mkdirSync(work, { recursive: true })
   console.log('Building the backend and the website...')
   const powershell = (args) => run('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ...args])
   powershell([join(project, 'run-backend.ps1'), '-q', '-DskipTests', 'package'])

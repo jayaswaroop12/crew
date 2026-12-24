@@ -29,7 +29,8 @@ export function Dialog({ open, onOpenChange, title, description, children }: Dia
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             const target = opener.current?.isConnected ? opener.current : document.getElementById('content')
-            if (target instanceof HTMLElement) target.focus()
+            // Without scrolling, because a new page must open at its top
+            if (target instanceof HTMLElement) target.focus({ preventScroll: true })
           }}
           className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-32px)] max-w-md -translate-1/2 overflow-y-auto on-cream rounded-card bg-card p-5 outline-none sm:p-6"
         >

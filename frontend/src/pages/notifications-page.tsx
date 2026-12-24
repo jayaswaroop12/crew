@@ -32,7 +32,7 @@ export function NotificationsPage() {
     mutationFn: crewApi.markAllRead,
     onSuccess: async () => {
       await refresh()
-      document.getElementById('content')?.focus() // the button is off now and cannot keep the focus
+      document.getElementById('content')?.focus({ preventScroll: true }) // the button is off now and cannot keep the focus
     },
     onError: (error) => toast.error(error.message),
   })
