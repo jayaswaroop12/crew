@@ -9,7 +9,7 @@ plan events, RSVP, run polls and split expenses. It must be a real working websi
 BEGINNER in Java and Spring Boot. Explain simply and build step by step.
 
 **Dates:** Day 1 = Tue 22 Dec 2026. Final deadline = Fri 22 Jan 2027. Month 1 documents
-(requirements, user stories, backlog) due around 3 Jan 2027.
+(requirements, backlog) due around 3 Jan 2027.
 
 ## How to work (mandatory)
 1. Work in DAYS. Do one numbered day or day-group at a time. Never start the next until the user says "next".
@@ -288,7 +288,7 @@ All screens are described. For a new screen, write a description and get it appr
 - Days 8-9 (29-30 Dec): communities API, roles, invite link, member management.
 - Days 10-11 (31 Dec-1 Jan): events, RSVP, activity feed, Swagger docs.
 - Day 12 (2 Jan): role-based test suite (owner, admin, member, outsider on every endpoint).
-- Day 13 (3 Jan): draft Month 1 documents: requirements, user stories, backlog.
+- Day 13 (3 Jan): draft Month 1 documents: requirements, backlog.
 - Day 14 (4 Jan): STOP and ask for the approved UI design.
 
 **Week 3**
